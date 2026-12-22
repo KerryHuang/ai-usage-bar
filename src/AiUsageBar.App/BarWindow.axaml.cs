@@ -18,6 +18,8 @@ public partial class BarWindow : Window
         RefreshButton.Click += (_, _) => RefreshRequested?.Invoke();
     }
 
+    public bool IsDragging => _pressed && _dragging;
+
     public event Action? Pressed;
     public event Action? Clicked;
     public event Action? Moved;

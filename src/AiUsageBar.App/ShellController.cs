@@ -93,8 +93,13 @@ public sealed class ShellController
     // 多一家時小條會變寬；存下移動後的位置，下次才不會又放回超出畫面的地方
     void FitBar(Size before)
     {
-        PlaceBar();
-        if (_settings.X is null || WorkAreas() is not { Count: > 0 } areas) return; // 沒拖過就一直靠右下角
+        // 首次取得尺寸要定位；沒拖過的一直靠右下角。其餘以目前位置為準，拖曳中或刻意拖到畫面外的才不會跳回去
+        if (before.Width == 0 || (_settings.X is null && !Bar.IsDragging))
+        {
+            PlaceBar();
+            return;
+        }
+        if (WorkAreas() is not { Count: > 0 } areas) return;
         var fitted = WindowPlacement.AfterResize(Bar.Position, PixelSize.FromSize(before, Bar.DesktopScaling), SizeOf(Bar), areas);
         if (fitted == Bar.Position) return;
         Bar.Position = fitted;

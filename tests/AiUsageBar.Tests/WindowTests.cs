@@ -87,6 +87,35 @@ public sealed class WindowTests : IDisposable
         s.Close();
     }
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)] // 拖過，有存檔位置
+    public void 拖曳途中多出_Copilot_不會跳回原位(bool placed)
+    {
+        if (placed) new JsonStore<AppSettings>(_dir["settings.json"]).Save(new() { X = 300, Y = 300 });
+        var s = Shell();
+        s.Bar.MouseDown(Body, MouseButton.Left);
+        s.Bar.MouseMove(Body + new Point(-200, -40));
+        var dragged = s.Bar.Position;
+        AddCopilot();
+        Assert.Equal(dragged, s.Bar.Position);
+        s.Bar.MouseUp(Body, MouseButton.Left);
+        s.Close();
+    }
+
+    [AvaloniaFact]
+    public void 刻意拖到部分在外的小條_變寬後不動()
+    {
+        var s = Shell();
+        var x = s.Bar.Screens.Primary!.WorkingArea.Right - (int)(s.Bar.Bounds.Width * 0.52); // 變寬後露出不足一半
+        s.Close();
+        new JsonStore<AppSettings>(_dir["settings.json"]).Save(new() { X = x, Y = 100 });
+        s = Shell();
+        AddCopilot();
+        Assert.Equal(new PixelPoint(x, 100), s.Bar.Position);
+        s.Close();
+    }
+
     void AddCopilot()
     {
         var quotas = _vm.Bar.Select(b => new ProviderState(b.Provider, [new("週額度", 50, Now.AddDays(2), null, Now)], null));
