@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="src/AiUsageBar.Core/AiUsageBar.Core.csproj" />
   <Project Path="tests/AiUsageBar.Tests/AiUsageBar.Tests.csproj" />
+  <Project Path="tests/FakeCli/FakeCli.csproj" />
 </Solution>
