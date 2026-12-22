@@ -63,3 +63,7 @@ docs                  使用手冊、設計文件與計畫
 發布新版：改 `Directory.Build.props` 的 `<Version>` 並合併到 main，再推送同版號的標籤（例如 `git tag v0.2.0` 後 `git push origin v0.2.0`），安裝檔會自動出現在 Releases。
 
 設計與取捨見 [總設計](docs/superpowers/specs/2026-12-22-ai-usage-bar-design.md)與 [Copilot 設計](docs/superpowers/specs/2026-12-22-copilot-quota-design.md)。
+
+## 授權
+
+[MIT](LICENSE)。`installer/ChineseTraditional.isl` 來自 [Inno Setup](https://github.com/jrsoftware/issrc)，依其原本的授權。

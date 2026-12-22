@@ -13,7 +13,7 @@
 
 ## 安裝
 
-到 [Releases](https://github.com/KerryHuang/ai-usage-bar/releases/latest) 下載。repo 目前是私有的，要先登入有權限的 GitHub 帳號。
+到 [Releases](https://github.com/KerryHuang/ai-usage-bar/releases/latest) 下載。
 
 **Windows**：執行 `AiUsageBar-<版本>-win-x64-setup.exe`。只裝給目前的使用者，不需要系統管理員權限。若出現「Windows 已保護您的電腦」，點「其他資訊 → 仍要執行」。
 
