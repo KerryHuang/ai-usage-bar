@@ -1,19 +1,25 @@
 # AI 用量小條
 
-Windows 與 macOS 的桌面懸浮小條，顯示 Antigravity、Codex、Claude 的帳號額度與重置時間，查得到 Copilot 時也會顯示；點開看近 7 天各專案占比。
+Windows 與 macOS 的桌面懸浮小條，一眼看到各家 AI 的帳號額度用了多少、何時重置；點開看近 7 天的用量花在哪些專案。
 
-## 使用
+![小條：四家的已用百分比與重置時間](docs/images/bar.png)
 
-- 拖曳小條可移動，位置會記住；點一下開關明細，點 ↻ 立即更新。
-- 系統匣（macOS 為選單列）圖示可顯示／隱藏小條、設定開機啟動、結束程式。
-- 每 5 分鐘自動更新。80% 起變黃，95% 起變紅。
+- **支援**：Antigravity、Codex、Claude；裝了 Copilot CLI 時也顯示 Copilot。
+- **安全**：不讀登入憑證，不送出會消耗額度的 prompt。
+- **誠實**：查不到就顯示 `--`，不會寫成 0%；資料舊了會變灰。
 
-| 畫面 | 意思 |
-|---|---|
-| 變灰 | 查詢失敗，或超過 15 分鐘沒有新資料 |
-| `--` 待更新 | 重置時間已過，還沒有新讀數 |
-| 無重置日 | 來源沒有提供可信的重置時間（Copilot） |
-| `--` 無資料 | 從未成功取得，原因看明細 |
+操作、畫面說明與疑難排解見[使用手冊](docs/manual.md)。
+
+## 快速開始
+
+需要 .NET 10 以上的 SDK，並已安裝、登入要顯示的 CLI。
+
+| 平台 | 建置 | 產出 |
+|---|---|---|
+| Windows x64 | `scripts\publish-windows.ps1` | `artifacts\win-x64\AiUsageBar.exe`（要連同整個資料夾一起搬） |
+| macOS（Apple 晶片） | `scripts/create-macos-app.sh` | `artifacts/AiUsageBar.app` |
+
+Claude 的額度要多做一步，見手冊的「[Claude 額度設定](docs/manual.md#claude-額度設定)」。
 
 ## 資料來源
 
@@ -24,23 +30,17 @@ Windows 與 macOS 的桌面懸浮小條，顯示 Antigravity、Codex、Claude �
 | Claude | Claude Code 的 statusline 寫出的檔案 | 本機記錄的 token，不含 cache 讀取 |
 | Copilot | Copilot CLI 的 `account.getQuota` | 不統計 |
 
-程式不讀登入憑證，也不送出 prompt。專案占比是估算，不等於額度百分比。
+專案占比是估算，不等於額度百分比。
 
-Copilot 要裝 Copilot CLI 並登入，成功查到過一次才會出現；VS Code 附的啟動器不算。
+## 開發
 
-Claude 的額度需要 plugharbor 的 `setup/config/statusline.sh`（含 `write_usage_file`）裝在 `~/.claude/statusline.sh`。只有互動式的 Claude Code 會更新它；安裝後，既有 session 下一次收到回應才會開始有數字。
-
-## 建置
-
-需要 .NET 10 以上的 SDK。
-
-- Windows：`scripts\publish-windows.ps1`，產出 `artifacts\win-x64\AiUsageBar.exe`。
-- macOS（Apple 晶片）：`scripts/create-macos-app.sh`，產出 `artifacts/AiUsageBar.app`。沒有 Apple 公證，若第一次開啟被擋下，到「系統設定 → 隱私權與安全性」允許。
-
-## 設定
-
-資料都在 `~/.ai-usage-bar/`。找不到 CLI 時，在 `settings.json` 指定完整路徑後重開：
-
-```json
-{ "CliPaths": { "agy": "/path/to/agy", "codex": "/path/to/codex", "copilot": "/path/to/copilot" } }
 ```
+src/AiUsageBar.Core   額度來源、CLI 執行、專案統計；不依賴 UI
+src/AiUsageBar.App    Avalonia 小條、面板、系統匣
+tests                 測試與假 CLI
+docs                  使用手冊、設計文件與計畫
+```
+
+執行測試：`dotnet test`。設環境變數 `AIUSAGEBAR_REAL=1` 會另外查真實 CLI、掃描本機記錄，並開關一次開機啟動設定。
+
+設計與取捨見 [總設計](docs/superpowers/specs/2026-12-22-ai-usage-bar-design.md)與 [Copilot 設計](docs/superpowers/specs/2026-12-22-copilot-quota-design.md)。
