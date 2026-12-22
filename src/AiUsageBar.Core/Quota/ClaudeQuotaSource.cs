@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace AiUsageBar.Core.Quota;
 
 /// <summary>讀 Claude Code statusline 寫出的額度檔（每個 session 一檔）並合併成帳號額度。</summary>
-public sealed class ClaudeQuotaSource : IQuotaSource, IDisposable
+public sealed class ClaudeQuotaSource : INotifyingQuotaSource, IDisposable
 {
     const long SameWindowSeconds = 60;
     static readonly TimeSpan KeepFiles = TimeSpan.FromDays(8);

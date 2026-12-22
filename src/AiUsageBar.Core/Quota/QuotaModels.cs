@@ -14,6 +14,12 @@ public interface IQuotaSource
     Task<QuotaResult> ReadAsync(CancellationToken ct);
 }
 
+/// <summary>資料變動時會主動通知的來源。</summary>
+public interface INotifyingQuotaSource : IQuotaSource
+{
+    event Action? Changed;
+}
+
 public enum Severity { Normal, Warning, Critical }
 
 public sealed record BarItem(Provider Provider, double? UsedPercent, DateTimeOffset? ResetsAt, bool AwaitingReset, bool Stale, Severity Severity);
