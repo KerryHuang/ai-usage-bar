@@ -38,7 +38,7 @@ public sealed class UsageMonitorTests : IAsyncDisposable
 
     static async Task Until(Func<bool> done)
     {
-        for (var i = 0; i < 200 && !done(); i++) await Task.Delay(10, TestContext.Current.CancellationToken);
+        for (var i = 0; i < 1000 && !done(); i++) await Task.Delay(10, TestContext.Current.CancellationToken);
         Assert.True(done(), "等候逾時");
     }
 

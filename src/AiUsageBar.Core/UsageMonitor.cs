@@ -8,7 +8,7 @@ public sealed record ProviderState(Provider Provider, IReadOnlyList<QuotaWindow>
 /// <summary>Projects 為 null 代表還在統計。</summary>
 public sealed record UsageSnapshot(IReadOnlyList<ProviderState> Quotas, IReadOnlyList<ProviderUsage>? Projects, bool Refreshing);
 
-/// <summary>定時更新三家額度與專案占比；查詢失敗時保留上次讀數並附上原因。</summary>
+/// <summary>定時更新各家額度與專案占比；查詢失敗時保留上次讀數並附上原因。</summary>
 public sealed class UsageMonitor(
     IReadOnlyList<IQuotaSource> sources, Func<DateTimeOffset, IReadOnlyList<ProviderUsage>> projects,
     JsonStore<List<ProviderState>> cache, TimeProvider time) : IAsyncDisposable
@@ -114,5 +114,6 @@ public sealed class UsageMonitor(
         if (_timer is not null) await _timer.DisposeAsync();
         await _stop.CancelAsync();
         await _refresh;
+        foreach (var gate in _reading.Values) await gate.WaitAsync(); // 檔案通知觸發的讀取不在 _refresh 內，也要等它寫完快取
     }
 }
