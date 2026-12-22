@@ -8,9 +8,10 @@ public sealed class AntigravityQuotaSource(ICliLocator locator, ICliRunner runne
 
     protected override async Task<IReadOnlyList<QuotaWindow>> QueryAsync(string path, CancellationToken ct)
     {
+        var asked = time.GetUtcNow(); // 查詢途中可能睡眠，所以不用收到的時間
         var r = await runner.RunAsync(path, ["usage", "--json"], Timeout, ct);
         if (r.ExitCode != 0) throw new IOException($"agy 結束碼 {r.ExitCode}");
-        return AntigravityQuotaParser.Parse(r.StdOut, time.GetUtcNow());
+        return AntigravityQuotaParser.Parse(r.StdOut, asked);
     }
 }
 

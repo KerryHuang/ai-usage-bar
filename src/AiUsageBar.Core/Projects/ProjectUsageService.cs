@@ -13,12 +13,18 @@ public sealed class ProjectUsageService(IReadOnlyList<IUsageScanner> scanners, J
 
     public IReadOnlyList<ProviderUsage> Refresh(DateTimeOffset now)
     {
-        var scans = scanners.AsParallel().AsOrdered().Select(s => (s.Provider, Result: s.Scan(now - Range))).ToList();
+        var scans = scanners.AsParallel().AsOrdered().Select(s => (s.Provider, Result: Scan(s, now - Range))).ToList();
         var resolver = new ProjectResolver(store.Load());
         var before = resolver.Known.Count;
         ProviderUsage[] usage = [.. scans.Select(s => new ProviderUsage(s.Provider, Shares(s.Result.Records, resolver), s.Result.Error))];
         if (resolver.Known.Count != before) store.Save(new(resolver.Known));
         return usage;
+    }
+
+    static ScanResult Scan(IUsageScanner scanner, DateTimeOffset since)
+    {
+        try { return scanner.Scan(since); }
+        catch (Exception) { return new([], 0, "統計失敗"); } // 邊界：一家的記錄格式改了不能拖累其他家
     }
 
     static List<ProjectShare> Shares(IReadOnlyList<UsageRecord> records, ProjectResolver resolver)

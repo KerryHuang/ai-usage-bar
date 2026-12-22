@@ -43,6 +43,7 @@ public sealed class CliRunner : ICliRunner
 
     static async Task<T> WithProcess<T>(string path, IReadOnlyList<string> args, TimeSpan timeout, CancellationToken ct, Func<Process, CancellationToken, Task<T>> body)
     {
+        ct.ThrowIfCancellationRequested();
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
         limit.CancelAfter(timeout);
         using var p = new Process { StartInfo = StartInfo(path, args) };

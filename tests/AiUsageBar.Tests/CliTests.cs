@@ -94,6 +94,45 @@ public class CliTests
         }
     }
 
+    [Fact]
+    public async Task 讀取時間以送出查詢時為準()
+    {
+        // 查詢途中電腦睡眠：醒來才收到的是睡前的數字，不能標成剛更新
+        var time = new Microsoft.Extensions.Time.Testing.FakeTimeProvider();
+        var asked = time.GetUtcNow();
+        var runner = new SleepingRunner(() => time.Advance(TimeSpan.FromHours(2)));
+        foreach (IQuotaSource s in new IQuotaSource[] { new AntigravityQuotaSource(runner, runner, time), new CodexQuotaSource(runner, runner, time) })
+        {
+            asked = time.GetUtcNow();
+            var r = await s.ReadAsync(Ct);
+            Assert.NotEmpty(r.Windows);
+            Assert.All(r.Windows, w => Assert.Equal(asked, w.ReadAt));
+        }
+    }
+
+    [Fact]
+    public async Task 已取消就不啟動程序()
+    {
+        using var dir = new TempDir();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _runner.RunAsync(dir["不存在的程式"], [], Limit, new(true)));
+    }
+
+    sealed class SleepingRunner(Action sleep) : ICliRunner, ICliLocator
+    {
+        static string Fixture(string name) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", name));
+        public Task<string?> FindAsync(string name, CancellationToken ct) => Task.FromResult<string?>(name);
+        public Task<CliResult> RunAsync(string path, IReadOnlyList<string> args, TimeSpan timeout, CancellationToken ct)
+        {
+            sleep();
+            return Task.FromResult(new CliResult(0, Fixture("agy-usage.json")));
+        }
+        public Task<string> ExchangeAsync(string path, IReadOnlyList<string> args, IReadOnlyList<string> input, Func<string, bool> isAnswer, TimeSpan timeout, CancellationToken ct)
+        {
+            sleep();
+            return Task.FromResult(Fixture("codex-rate-limits.json"));
+        }
+    }
+
     sealed class StubRunner(string mode) : ICliRunner, ICliLocator
     {
         public Task<string?> FindAsync(string name, CancellationToken ct) => Task.FromResult(mode == "missing" ? null : name);

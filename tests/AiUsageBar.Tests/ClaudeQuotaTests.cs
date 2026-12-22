@@ -40,6 +40,15 @@ public sealed class ClaudeQuotaTests : IDisposable
     }
 
     [Fact]
+    public async Task 只有一個額度欄位也接受_都沒有就不取代舊讀數()
+    {
+        Session("old", T, sevenDay: Win(40, T + 9000));
+        _dir.Write("claude/new.json", $$"""{"read_at":{{T + 1}},"seven_day":{{Win(41, T + 9000)}}}""");
+        _dir.Write("claude/renamed.json", $$"""{"read_at":{{T + 2}},"weekly":{{Win(42, T + 9000)}}}""");
+        Assert.Equal(41, (await One()).UsedPercent);
+    }
+
+    [Fact]
     public async Task 五小時與七天取自同一份回應()
     {
         Session("old", T, Win(60, T + 500), Win(40, T + 9000));

@@ -53,8 +53,10 @@ public sealed class ClaudeQuotaSource : INotifyingQuotaSource, IDisposable
                 using var doc = JsonDocument.Parse(File.ReadAllText(file.FullName));
                 var readAt = doc.RootElement.GetProperty("read_at").GetInt64(); // 0 是還沒有新回應的基準
                 if (readAt <= latest.ReadAt) continue;
-                latest = (readAt, [.. ReadWindow(doc.RootElement, "five_hour", "5 小時", TimeSpan.FromHours(5), readAt),
-                    .. ReadWindow(doc.RootElement, "seven_day", "7 天", TimeSpan.FromDays(7), readAt)]);
+                QuotaWindow[] windows = [.. ReadWindow(doc.RootElement, "five_hour", "5 小時", TimeSpan.FromHours(5), readAt),
+                    .. ReadWindow(doc.RootElement, "seven_day", "7 天", TimeSpan.FromDays(7), readAt)];
+                if (windows.Length > 0) latest = (readAt, windows);
+                else broken = true;
             }
             catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or FormatException or ArgumentException or IOException or UnauthorizedAccessException)
             {
@@ -66,7 +68,7 @@ public sealed class ClaudeQuotaSource : INotifyingQuotaSource, IDisposable
 
     static IEnumerable<QuotaWindow> ReadWindow(JsonElement root, string key, string name, TimeSpan length, long readAt)
     {
-        if (root.GetProperty(key) is { ValueKind: not JsonValueKind.Null } w)
+        if (root.TryGetProperty(key, out var w) && w.ValueKind != JsonValueKind.Null)
             yield return new(name, QuotaJson.Percent(w.GetProperty("used_percentage").GetDouble()),
                 DateTimeOffset.FromUnixTimeSeconds((long)w.GetProperty("resets_at").GetDouble()), length, DateTimeOffset.FromUnixTimeSeconds(readAt));
     }

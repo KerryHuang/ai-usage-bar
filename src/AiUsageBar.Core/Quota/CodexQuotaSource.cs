@@ -14,8 +14,11 @@ public sealed class CodexQuotaSource(ICliLocator locator, ICliRunner runner, Tim
 
     public override Provider Provider => Provider.Codex;
 
-    protected override async Task<IReadOnlyList<QuotaWindow>> QueryAsync(string path, CancellationToken ct) =>
-        CodexQuotaParser.Parse(await runner.ExchangeAsync(path, ["app-server"], Requests, IsAnswer, Timeout, ct), time.GetUtcNow());
+    protected override async Task<IReadOnlyList<QuotaWindow>> QueryAsync(string path, CancellationToken ct)
+    {
+        var asked = time.GetUtcNow(); // 查詢途中可能睡眠，所以不用收到的時間
+        return CodexQuotaParser.Parse(await runner.ExchangeAsync(path, ["app-server"], Requests, IsAnswer, Timeout, ct), asked);
+    }
 
     static bool IsAnswer(string line)
     {

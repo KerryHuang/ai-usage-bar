@@ -49,6 +49,26 @@ public sealed class UsageScannerTests : IDisposable
     }
 
     [Fact]
+    public void 缺少時間的行只略過該行()
+    {
+        _dir.Write("c/s.jsonl", """{"type":"assistant","message":{"id":"x","usage":{"output_tokens":10}}}""" + "\n" + Claude("m1", 5));
+        var r = Scanner().Scan(Since);
+        Assert.Equal((5, 1), (Sum(r), r.SkippedLines));
+    }
+
+    [Fact]
+    public void 檔案改名不重複計算_刪除後不再計入()
+    {
+        var f = _dir.Write("x/r1.jsonl", File.ReadAllText(Directory.EnumerateFiles(Path.Combine(Fixtures, "codex"), "*.jsonl", SearchOption.AllDirectories).Single()));
+        var s = new CodexUsageScanner(_dir["x"]);
+        Assert.Equal(250, Sum(s.Scan(Since)));
+        File.Move(f, _dir["x/r2.jsonl"]);
+        Assert.Equal(250, Sum(s.Scan(Since)));
+        File.Delete(_dir["x/r2.jsonl"]);
+        Assert.Equal(0, Sum(s.Scan(Since)));
+    }
+
+    [Fact]
     public void 同一訊息後來的值取代先前的值()
     {
         var f = _dir.Write("c/s.jsonl", Claude("m1", 10));

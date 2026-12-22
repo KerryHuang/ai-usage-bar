@@ -36,6 +36,7 @@ public sealed class ShellTests : IDisposable
         Assert.Equal(new PixelPoint(800, 10 + 60 + 8), WindowPlacement.PanelPosition(new(new(800, 10), Size), panel, Main));
         Assert.Equal(1920 - 400, WindowPlacement.PanelPosition(new(new(1700, 900), Size), panel, Main).X);
         Assert.Equal(0, WindowPlacement.PanelPosition(new(new(-50, 900), Size), panel, Main).X);
+        Assert.Equal(Main.Bottom - 600, WindowPlacement.PanelPosition(new(new(800, 500), Size), new(400, 600), Main).Y); // 上下都放不下：不超出螢幕
     }
 
     [Fact]

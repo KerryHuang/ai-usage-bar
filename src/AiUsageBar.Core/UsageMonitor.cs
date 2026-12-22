@@ -17,6 +17,7 @@ public sealed class UsageMonitor(
     static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(30);
 
     readonly Lock _lock = new();
+    readonly Dictionary<Provider, SemaphoreSlim> _reading = sources.ToDictionary(s => s.Provider, _ => new SemaphoreSlim(1));
     readonly CancellationTokenSource _stop = new();
     UsageSnapshot _current = new([.. sources.Select(s => new ProviderState(s.Provider, [], null))], null, false);
     Task _refresh = Task.CompletedTask;
@@ -33,7 +34,7 @@ public sealed class UsageMonitor(
         var saved = cache.Load() ?? [];
         Update(s => s with
         {
-            Quotas = [.. s.Quotas.Select(q => q with { Windows = saved.FirstOrDefault(c => c?.Provider == q.Provider)?.Windows ?? [] })],
+            Quotas = [.. s.Quotas.Select(q => q with { Windows = [.. saved.FirstOrDefault(c => c?.Provider == q.Provider)?.Windows?.Where(w => w is { UsedPercent: >= 0 and <= 100 }) ?? []] })],
         });
         foreach (var source in sources.OfType<INotifyingQuotaSource>())
             source.Changed += () => _ = ReadAsync(source);
@@ -58,7 +59,7 @@ public sealed class UsageMonitor(
         bool due;
         lock (_lock) due = time.GetUtcNow() - _lastRefresh >= Interval;
         if (due) _ = RefreshAsync();
-        else Changed?.Invoke(Current);
+        Changed?.Invoke(Current); // 上一輪還卡著時不會有新讀數，舊讀數仍要變灰
     }
 
     async Task RefreshCoreAsync()
@@ -68,19 +69,29 @@ public sealed class UsageMonitor(
         Update(s => s with { Refreshing = false });
     }
 
+    // 同一家一次只讀一個：檔案通知與定時更新重疊時，先開始的舊讀數才不會後到而蓋掉新讀數
     async Task ReadAsync(IQuotaSource source)
+    {
+        var gate = _reading[source.Provider];
+        try { await gate.WaitAsync(_stop.Token); }
+        catch (OperationCanceledException) { return; }
+        try { await ReadCoreAsync(source); }
+        finally { gate.Release(); }
+    }
+
+    async Task ReadCoreAsync(IQuotaSource source)
     {
         QuotaResult result;
         try { result = await source.ReadAsync(_stop.Token); }
         catch (OperationCanceledException) when (_stop.IsCancellationRequested) { return; }
         catch (Exception) { result = new([], "查詢失敗"); } // 邊界：任何一家出錯都不能中斷其他家
-        var snapshot = Update(s => s with
+        Update(s => s with
         {
             Quotas = [.. s.Quotas.Select(q => q.Provider != source.Provider ? q
                 : new ProviderState(q.Provider, result.Error is null ? result.Windows : q.Windows, result.Error))],
         });
         if (result.Error is not null) return;
-        lock (cache) cache.Save([.. snapshot.Quotas]);
+        lock (cache) cache.Save([.. Current.Quotas]);
     }
 
     void ReadProjects()
@@ -91,12 +102,11 @@ public sealed class UsageMonitor(
         Update(s => s with { Projects = usage ?? s.Projects ?? [.. sources.Select(x => new ProviderUsage(x.Provider, [], "統計失敗"))] });
     }
 
-    UsageSnapshot Update(Func<UsageSnapshot, UsageSnapshot> change)
+    void Update(Func<UsageSnapshot, UsageSnapshot> change)
     {
         UsageSnapshot next;
         lock (_lock) next = _current = change(_current);
         Changed?.Invoke(next);
-        return next;
     }
 
     public async ValueTask DisposeAsync()

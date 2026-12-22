@@ -142,12 +142,44 @@ public sealed class UsageMonitorTests : IAsyncDisposable
     [InlineData("{ 壞掉")]
     [InlineData("[null]")]
     [InlineData("""[{"Provider":1,"Windows":null}]""")]
+    [InlineData("""[{"Provider":1,"Windows":[null],"Error":null}]""")]
+    [InlineData("""[{"Provider":1,"Windows":[{"Name":"週額度","ResetsAt":"2026-12-28T00:00:00+00:00","Length":null,"ReadAt":"2026-12-22T00:00:00+00:00"}],"Error":null}]""")]
+    [InlineData("""[{"Provider":1,"Windows":[{"Name":"週額度","UsedPercent":150,"ResetsAt":"2026-12-28T00:00:00+00:00","Length":null,"ReadAt":"2026-12-22T00:00:00+00:00"}],"Error":null}]""")]
     public async Task 快取損毀仍正常啟動(string content)
     {
         _dir.Write("quota.json", content);
         _codex.Next = new([W(22)], null);
         var m = Start();
+        Assert.All(_seen[0].Quotas, q => Assert.Empty(q.Windows)); // 不可把缺少的百分比補成 0
         await Until(() => Pct(m.Current, Provider.Codex) == 22);
+    }
+
+    [Fact]
+    public async Task 同一家的讀取不重疊_避免舊讀數蓋掉新讀數()
+    {
+        _claude.Gate = new();
+        var m = Start();
+        await Until(() => _claude.Calls == 1);
+        _claude.Notify();
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+        Assert.Equal(1, _claude.Calls);
+        _claude.Next = new([W(8)], null);
+        _claude.Gate.SetResult();
+        await Until(() => _claude.Calls == 2 && Pct(m.Current, Provider.Claude) == 8);
+    }
+
+    [Fact]
+    public async Task 上一輪卡住時仍通知畫面重算()
+    {
+        _agy.Gate = new();
+        var m = Start();
+        await Until(() => m.Current.Projects is not null);
+        _time.AdjustTime(T0.AddHours(2));
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+        int before; lock (_seen) before = _seen.Count;
+        _time.Advance(TimeSpan.FromSeconds(30));
+        await Until(() => { lock (_seen) return _seen.Count > before; });
+        _agy.Gate.SetResult();
     }
 
     [Fact]

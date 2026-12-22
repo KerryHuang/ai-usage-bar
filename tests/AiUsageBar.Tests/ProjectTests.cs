@@ -132,6 +132,19 @@ public sealed class ProjectTests : IDisposable
     }
 
     [Fact]
+    public void 一家掃描出錯不影響其他家()
+    {
+        var r = new ProjectUsageService([new BrokenScanner(), new StubScanner([])], new(_dir["map.json"])).Refresh(Now);
+        Assert.Equal(["統計失敗", null], r.Select(x => x.Error));
+    }
+
+    sealed class BrokenScanner : IUsageScanner
+    {
+        public Provider Provider => Provider.Codex;
+        public ScanResult Scan(DateTimeOffset since) => throw new InvalidOperationException();
+    }
+
+    [Fact]
     public void 存檔可還原且損毀當作沒有()
     {
         var store = new JsonStore<Dictionary<string, string>>(_dir["sub/x.json"]);

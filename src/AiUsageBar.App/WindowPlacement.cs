@@ -21,12 +21,12 @@ public static class WindowPlacement
         return new(main.Right - size.Width - Margin, main.Bottom - size.Height - Margin);
     }
 
-    /// <summary>面板優先放在小條上方，放不下改放下方；左右不超出工作區。</summary>
+    /// <summary>面板優先放在小條上方，放不下改放下方；都放不下時寧可蓋住小條，也不超出工作區。</summary>
     public static PixelPoint PanelPosition(PixelRect bar, PixelSize panel, PixelRect workArea)
     {
         var above = bar.Y - panel.Height - PanelGap;
         return new(
             Math.Max(workArea.X, Math.Min(bar.X, workArea.Right - panel.Width)),
-            above >= workArea.Y ? above : bar.Bottom + PanelGap);
+            above >= workArea.Y ? above : Math.Max(workArea.Y, Math.Min(bar.Bottom + PanelGap, workArea.Bottom - panel.Height)));
     }
 }

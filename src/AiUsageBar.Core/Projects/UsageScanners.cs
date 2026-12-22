@@ -36,6 +36,11 @@ public abstract class JsonlUsageScanner(string root) : IUsageScanner
         if (!Directory.Exists(root)) return new([], 0, "找不到使用記錄");
         try
         {
+            foreach (var gone in _files.Values.Where(f => !File.Exists(f.Path)).ToList())
+            {
+                OnReset(gone); // 改名的檔會以新路徑重讀，舊的不清掉就重複計算
+                _files.Remove(gone.Path);
+            }
             var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true };
             foreach (var file in new DirectoryInfo(root).EnumerateFiles("*.jsonl", options)
                          .Select(f => { f.Refresh(); return f; }) // Windows 列目錄時，還開著的檔案大小與時間可能是舊的
@@ -58,7 +63,7 @@ public abstract class JsonlUsageScanner(string root) : IUsageScanner
             using var doc = JsonDocument.Parse(line);
             OnLine(state, doc.RootElement);
         }
-        catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException) { state.Skipped++; }
+        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or FormatException) { state.Skipped++; }
     }
 
     protected static JsonElement? Get(JsonElement e, params ReadOnlySpan<string> path)
