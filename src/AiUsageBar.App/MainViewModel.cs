@@ -113,7 +113,8 @@ static class Icons
     static readonly Geometry Arch = Geometry.Parse("M3,21 C7,19 8,3 12,3 C16,3 17,19 21,21 C16,21 15,14 12,14 C9,14 8,21 3,21 Z");
     static readonly Geometry Prompt = Geometry.Parse("M12,1 L22,6.5 L22,17.5 L12,23 L2,17.5 L2,6.5 Z M12,3.6 L4.2,7.8 L4.2,16.2 L12,20.4 L19.8,16.2 L19.8,7.8 Z M8,8 L12.5,12 L8,16 L6.8,14.6 L9.7,12 L6.8,9.4 Z M12.5,14.5 L17,14.5 L17,16.3 L12.5,16.3 Z");
     static readonly Geometry Burst = Geometry.Parse("M11,1 L13,1 L12.8,9.2 L18.9,3.7 L20.3,5.1 L14.8,11.2 L23,11 L23,13 L14.8,12.8 L20.3,18.9 L18.9,20.3 L12.8,14.8 L13,23 L11,23 L11.2,14.8 L5.1,20.3 L3.7,18.9 L9.2,12.8 L1,13 L1,11 L9.2,11.2 L3.7,5.1 L5.1,3.7 L11.2,9.2 Z");
-    static readonly Geometry Goggles = Geometry.Parse("M7,5 C11,5 11.5,7 12,8 C12.5,7 13,5 17,5 C21,5 22,8 22,11 C22,15 20,17 17,17 C14,17 12.5,15 12,13 C11.5,15 10,17 7,17 C4,17 2,15 2,11 C2,8 3,5 7,5 Z M7,8 C5.5,8 5,9.5 5,11 C5,13 5.8,14 7,14 C8.2,14 9,13 9,11 C9,9.5 8.5,8 7,8 Z M17,8 C15.5,8 15,9.5 15,11 C15,13 15.8,14 17,14 C18.2,14 19,13 19,11 C19,9.5 18.5,8 17,8 Z");
+    // 開頭兩個點把範圍撐成接近正方形，圖形才會垂直置中
+    static readonly Geometry Goggles = Geometry.Parse("M2,1 L2,1 Z M2,21 L2,21 Z M7,5 C11,5 11.5,7 12,8 C12.5,7 13,5 17,5 C21,5 22,8 22,11 C22,15 20,17 17,17 C14,17 12.5,15 12,13 C11.5,15 10,17 7,17 C4,17 2,15 2,11 C2,8 3,5 7,5 Z M7,8 C5.5,8 5,9.5 5,11 C5,13 5.8,14 7,14 C8.2,14 9,13 9,11 C9,9.5 8.5,8 7,8 Z M17,8 C15.5,8 15,9.5 15,11 C15,13 15.8,14 17,14 C18.2,14 19,13 19,11 C19,9.5 18.5,8 17,8 Z");
     static readonly IBrush Blue = Brush.Parse("#5B9DF5"), White = Brush.Parse("#E6E6E6"), Orange = Brush.Parse("#DE7A56"), Violet = Brush.Parse("#A98BF0");
 
     public static Geometry Of(Provider p) => p switch { Provider.Antigravity => Arch, Provider.Codex => Prompt, Provider.Copilot => Goggles, _ => Burst };
