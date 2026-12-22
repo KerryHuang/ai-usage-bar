@@ -6,7 +6,7 @@ using Avalonia.Threading;
 
 namespace AiUsageBar.App;
 
-/// <summary>使用者設定；CliPaths 可指定 agy、codex 的完整路徑。</summary>
+/// <summary>使用者設定；CliPaths 可指定 agy、codex、copilot 的完整路徑。</summary>
 public sealed class AppSettings
 {
     public int? X { get; set; }
@@ -46,7 +46,7 @@ public sealed class ShellController
         // 首次顯示與改變縮放比例時，尺寸較晚才確定。要等這次版面結束才移動：
         // macOS 在尺寸變更途中改位置，視窗會變成 0×0
         Panel.SizeChanged += (_, _) => Dispatcher.UIThread.Post(PlacePanel);
-        Bar.SizeChanged += (_, _) => Dispatcher.UIThread.Post(PlaceBar);
+        Bar.SizeChanged += (_, e) => Dispatcher.UIThread.Post(() => FitBar(e.PreviousSize));
     }
 
     public BarWindow Bar { get; }
@@ -88,6 +88,17 @@ public sealed class ShellController
     {
         if (WorkAreas() is { Count: > 0 } areas)
             Bar.Position = WindowPlacement.Restore(_settings is { X: { } x, Y: { } y } ? new(x, y) : null, SizeOf(Bar), areas);
+    }
+
+    // 多一家時小條會變寬；存下移動後的位置，下次才不會又放回超出畫面的地方
+    void FitBar(Size before)
+    {
+        PlaceBar();
+        if (_settings.X is null || WorkAreas() is not { Count: > 0 } areas) return; // 沒拖過就一直靠右下角
+        var fitted = WindowPlacement.AfterResize(Bar.Position, PixelSize.FromSize(before, Bar.DesktopScaling), SizeOf(Bar), areas);
+        if (fitted == Bar.Position) return;
+        Bar.Position = fitted;
+        SavePosition();
     }
 
     void PlacePanel()

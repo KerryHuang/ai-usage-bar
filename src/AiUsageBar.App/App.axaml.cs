@@ -44,7 +44,7 @@ public partial class App : Application
             return usage;
         }
         var monitor = new UsageMonitor(
-            [new AntigravityQuotaSource(locator, runner, time), new CodexQuotaSource(locator, runner, time), claude],
+            [new AntigravityQuotaSource(locator, runner, time), new CodexQuotaSource(locator, runner, time), claude, new CopilotQuotaSource(locator, runner, time)],
             ScanProjects, new(paths.QuotaCache), time);
 
         var model = new MainViewModel(TimeZoneInfo.Local);

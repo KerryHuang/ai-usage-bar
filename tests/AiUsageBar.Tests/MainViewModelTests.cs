@@ -83,6 +83,36 @@ public class MainViewModelTests
         Assert.Equal(["週額度", "5 小時"], rows.Select(r => r.Name));
     }
 
+    static MainViewModel WithCopilot(IReadOnlyList<QuotaWindow> copilot, string? error)
+    {
+        var vm = new MainViewModel(Taipei);
+        vm.Update(new([new(Provider.Antigravity, [], null), new(Provider.Codex, [], null), new(Provider.Claude, [], null), new(Provider.Copilot, copilot, error)], null, false), Now);
+        return vm;
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("找不到 CLI")]
+    public void 從未查到_Copilot_就不顯示(string? error)
+    {
+        var vm = WithCopilot([], error);
+        Assert.Equal([Provider.Antigravity, Provider.Codex, Provider.Claude], vm.Bar.Select(b => b.Provider));
+        Assert.DoesNotContain(vm.Quotas, r => r.Provider == "Copilot");
+    }
+
+    [Theory]
+    [InlineData(null, 1)]
+    [InlineData("查詢逾時", 0.45)] // 查到過就保留，只變灰
+    public void 查到過_Copilot_就排在最後並標明無重置日(string? error, double opacity)
+    {
+        var vm = WithCopilot([new("對話", 29.9, null, null, Now), new("程式補全", 0, null, null, Now)], error);
+        var cell = vm.Bar[3];
+        Assert.Equal((Provider.Copilot, "30%", "無重置日", opacity), (cell.Provider, cell.Percent, cell.Date, cell.Opacity));
+        var rows = vm.Quotas.Where(r => r.Provider == "Copilot");
+        Assert.Equal([("對話", "30%", "無重置日"), ("程式補全", "0%", "無重置日")], rows.Select(r => (r.Name, r.Percent, r.Reset)));
+        Assert.DoesNotContain("Copilot", vm.Tabs);
+    }
+
     [Fact]
     public void 專案分頁內容與估算說明()
     {

@@ -20,6 +20,7 @@ public sealed class MainViewModel(TimeZoneInfo zone) : INotifyPropertyChanged
 {
     const double ProjectBarMax = 130;
     const double Dimmed = 0.45;
+    const string NoReset = "無重置日";
     static readonly Provider[] TabOrder = [Provider.Claude, Provider.Codex, Provider.Antigravity];
     static readonly IBrush Normal = Brush.Parse("#E6E6E6"), Warning = Brush.Parse("#F2C14E"), Critical = Brush.Parse("#F0655B");
 
@@ -51,8 +52,10 @@ public sealed class MainViewModel(TimeZoneInfo zone) : INotifyPropertyChanged
     public void Update(UsageSnapshot snapshot, DateTimeOffset now)
     {
         _snapshot = snapshot;
-        Bar = [.. snapshot.Quotas.Select(q => Cell(q, now))];
-        Quotas = [.. snapshot.Quotas.SelectMany(q => Rows(q, now))];
+        // Copilot 不是每台都有：查到過一次才顯示
+        var shown = snapshot.Quotas.Where(q => q.Provider != Provider.Copilot || q.Windows.Count > 0).ToArray();
+        Bar = [.. shown.Select(q => Cell(q, now))];
+        Quotas = [.. shown.SelectMany(q => Rows(q, now))];
         UpdateProjects();
         Notify();
     }
@@ -60,7 +63,7 @@ public sealed class MainViewModel(TimeZoneInfo zone) : INotifyPropertyChanged
     BarCell Cell(ProviderState q, DateTimeOffset now)
     {
         var item = QuotaStatus.ToBarItem(q.Provider, q.Windows, q.Error, now);
-        var date = item.ResetsAt is { } at ? Local(at) : item.AwaitingReset ? "待更新" : q.Error is null ? "讀取中" : "無資料";
+        var date = item.ResetsAt is { } at ? Local(at) : item.UsedPercent is not null ? NoReset : item.AwaitingReset ? "待更新" : q.Error is null ? "讀取中" : "無資料";
         return new(q.Provider, PercentText(item.UsedPercent), date, ColorOf(item.Severity), item.Stale ? Dimmed : 1);
     }
 
@@ -74,7 +77,7 @@ public sealed class MainViewModel(TimeZoneInfo zone) : INotifyPropertyChanged
             var item = QuotaStatus.ToBarItem(q.Provider, [w], q.Error, now);
             var updated = Ago(now - w.ReadAt);
             yield return new(provider, w.Name, PercentText(item.UsedPercent),
-                expired ? "待更新" : w.ResetsAt is { } at ? $"{Local(at)} 重置（{Remaining(at - now)}）" : "",
+                expired ? "待更新" : w.ResetsAt is { } at ? $"{Local(at)} 重置（{Remaining(at - now)}）" : NoReset,
                 q.Error is null ? updated : $"{q.Error}・{updated}", ColorOf(item.Severity), item.Stale ? Dimmed : 1);
         }
     }
@@ -110,8 +113,9 @@ static class Icons
     static readonly Geometry Arch = Geometry.Parse("M3,21 C7,19 8,3 12,3 C16,3 17,19 21,21 C16,21 15,14 12,14 C9,14 8,21 3,21 Z");
     static readonly Geometry Prompt = Geometry.Parse("M12,1 L22,6.5 L22,17.5 L12,23 L2,17.5 L2,6.5 Z M12,3.6 L4.2,7.8 L4.2,16.2 L12,20.4 L19.8,16.2 L19.8,7.8 Z M8,8 L12.5,12 L8,16 L6.8,14.6 L9.7,12 L6.8,9.4 Z M12.5,14.5 L17,14.5 L17,16.3 L12.5,16.3 Z");
     static readonly Geometry Burst = Geometry.Parse("M11,1 L13,1 L12.8,9.2 L18.9,3.7 L20.3,5.1 L14.8,11.2 L23,11 L23,13 L14.8,12.8 L20.3,18.9 L18.9,20.3 L12.8,14.8 L13,23 L11,23 L11.2,14.8 L5.1,20.3 L3.7,18.9 L9.2,12.8 L1,13 L1,11 L9.2,11.2 L3.7,5.1 L5.1,3.7 L11.2,9.2 Z");
-    static readonly IBrush Blue = Brush.Parse("#5B9DF5"), White = Brush.Parse("#E6E6E6"), Orange = Brush.Parse("#DE7A56");
+    static readonly Geometry Goggles = Geometry.Parse("M7,5 C11,5 11.5,7 12,8 C12.5,7 13,5 17,5 C21,5 22,8 22,11 C22,15 20,17 17,17 C14,17 12.5,15 12,13 C11.5,15 10,17 7,17 C4,17 2,15 2,11 C2,8 3,5 7,5 Z M7,8 C5.5,8 5,9.5 5,11 C5,13 5.8,14 7,14 C8.2,14 9,13 9,11 C9,9.5 8.5,8 7,8 Z M17,8 C15.5,8 15,9.5 15,11 C15,13 15.8,14 17,14 C18.2,14 19,13 19,11 C19,9.5 18.5,8 17,8 Z");
+    static readonly IBrush Blue = Brush.Parse("#5B9DF5"), White = Brush.Parse("#E6E6E6"), Orange = Brush.Parse("#DE7A56"), Violet = Brush.Parse("#A98BF0");
 
-    public static Geometry Of(Provider p) => p switch { Provider.Antigravity => Arch, Provider.Codex => Prompt, _ => Burst };
-    public static IBrush ColorOf(Provider p) => p switch { Provider.Antigravity => Blue, Provider.Codex => White, _ => Orange };
+    public static Geometry Of(Provider p) => p switch { Provider.Antigravity => Arch, Provider.Codex => Prompt, Provider.Copilot => Goggles, _ => Burst };
+    public static IBrush ColorOf(Provider p) => p switch { Provider.Antigravity => Blue, Provider.Codex => White, Provider.Copilot => Violet, _ => Orange };
 }

@@ -28,6 +28,18 @@ public sealed class ShellTests : IDisposable
     [Fact]
     public void 螢幕拔除後移回主螢幕() => Assert.Equal(Corner, WindowPlacement.Restore(new(-1000, 50), Size, [Main]));
 
+    [Theory]
+    [InlineData(1600, 300, 1520)]   // 原本剛好貼右緣（寬 320）：左移到放得下
+    [InlineData(1500, 300, 1500)]   // 變寬後仍放得下
+    [InlineData(1700, 300, 1700)]   // 使用者自己拖到部分在外：不動
+    [InlineData(-320, 50, -320)]    // 變寬後跨到相鄰螢幕，仍完整可見
+    public void 變寬才超出右緣時左移(int x, int y, int expected) =>
+        Assert.Equal(new PixelPoint(expected, y), WindowPlacement.AfterResize(new(x, y), new(320, 60), new(400, 60), [Main, Left]));
+
+    [Fact]
+    public void 首次取得尺寸時不動() =>
+        Assert.Equal(new PixelPoint(1900, 300), WindowPlacement.AfterResize(new(1900, 300), default, new(400, 60), [Main]));
+
     [Fact]
     public void 面板優先在上方_放不下改到下方_左右不超出()
     {

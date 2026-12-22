@@ -65,6 +65,36 @@ public sealed class WindowTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void 各家圖示都不同() =>
+        Assert.Equal(4, Enum.GetValues<Provider>().Select(p => new BarCell(p, "", "", Avalonia.Media.Brushes.White, 1).Icon).Distinct().Count());
+
+    [AvaloniaFact]
+    public void 貼著右緣時多出_Copilot_仍完整可見並記住位置()
+    {
+        var s = Shell();
+        var area = s.Bar.Screens.Primary!.WorkingArea;
+        var x = area.Right - (int)Math.Ceiling(s.Bar.Bounds.Width);
+        s.Close();
+        new JsonStore<AppSettings>(_dir["settings.json"]).Save(new() { X = x, Y = 100 });
+        s = Shell();
+        Assert.Equal(new PixelPoint(x, 100), s.Bar.Position);
+
+        AddCopilot();
+        var expected = new PixelPoint(area.Right - (int)Math.Ceiling(s.Bar.Bounds.Width), 100);
+        Assert.True(expected.X < x);
+        Assert.Equal(expected, s.Bar.Position);
+        Assert.Equal(expected.X, new JsonStore<AppSettings>(_dir["settings.json"]).Load()!.X);
+        s.Close();
+    }
+
+    void AddCopilot()
+    {
+        var quotas = _vm.Bar.Select(b => new ProviderState(b.Provider, [new("週額度", 50, Now.AddDays(2), null, Now)], null));
+        _vm.Update(new([.. quotas, new(Provider.Copilot, [new("對話", 29.9, null, null, Now)], null)], null, false), Now);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    [AvaloniaFact]
     public void 點小條開關面板()
     {
         var s = Shell();
