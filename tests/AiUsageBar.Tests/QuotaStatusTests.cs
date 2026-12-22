@@ -42,6 +42,13 @@ public class QuotaStatusTests
     }
 
     [Fact]
+    public void 沒有重置日的額度不算過期()
+    {
+        var item = Item(null, W(40) with { ResetsAt = null }, W(90, -1));
+        Assert.Equal((40, null, false, false), (item.UsedPercent, item.ResetsAt, item.AwaitingReset, item.Stale));
+    }
+
+    [Fact]
     public void 沒有額度時不是等待重置()
     {
         var item = Item("查詢失敗");

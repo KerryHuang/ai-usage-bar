@@ -1,9 +1,9 @@
 namespace AiUsageBar.Core.Quota;
 
-public enum Provider { Antigravity, Codex, Claude }
+public enum Provider { Antigravity, Codex, Claude, Copilot } // 快取以數字儲存，只能往後加
 
-/// <summary>一個額度視窗；已用百分比為 0～100。</summary>
-public sealed record QuotaWindow(string Name, double UsedPercent, DateTimeOffset ResetsAt, TimeSpan? Length, DateTimeOffset ReadAt);
+/// <summary>一個額度視窗；已用百分比為 0～100。ResetsAt 為 null 代表來源沒有提供重置時間。</summary>
+public sealed record QuotaWindow(string Name, double UsedPercent, DateTimeOffset? ResetsAt, TimeSpan? Length, DateTimeOffset ReadAt);
 
 /// <summary>失敗時 Windows 為空、Error 為給使用者看的原因。</summary>
 public sealed record QuotaResult(IReadOnlyList<QuotaWindow> Windows, string? Error);

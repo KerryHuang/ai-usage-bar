@@ -74,7 +74,7 @@ public sealed class MainViewModel(TimeZoneInfo zone) : INotifyPropertyChanged
             var item = QuotaStatus.ToBarItem(q.Provider, [w], q.Error, now);
             var updated = Ago(now - w.ReadAt);
             yield return new(provider, w.Name, PercentText(item.UsedPercent),
-                expired ? "待更新" : $"{Local(w.ResetsAt)} 重置（{Remaining(w.ResetsAt - now)}）",
+                expired ? "待更新" : w.ResetsAt is { } at ? $"{Local(at)} 重置（{Remaining(at - now)}）" : "",
                 q.Error is null ? updated : $"{q.Error}・{updated}", ColorOf(item.Severity), item.Stale ? Dimmed : 1);
         }
     }

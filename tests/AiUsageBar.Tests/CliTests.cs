@@ -41,6 +41,14 @@ public class CliTests
         _runner.ExchangeAsync(Fake, ["quit"], ["1"], _ => true, Limit, Ct));
 
     [Fact]
+    public async Task 標頭格式的對話略過通知並回傳答案() =>
+        Assert.Equal("""{"id":1,"result":"中文答案"}""", await _runner.RequestAsync(Fake, ["rpc"], """{"id":1,"method":"問"}""", Limit, Ct));
+
+    [Fact]
+    public async Task 標頭格式沒回答就結束要拋錯() => await Assert.ThrowsAsync<FormatException>(() =>
+        _runner.RequestAsync(Fake, ["quit"], "{}", Limit, Ct));
+
+    [Fact]
     public async Task 逾時會拋錯並結束所有子孫程序()
     {
         using var dir = new TempDir();
@@ -94,7 +102,7 @@ public class CliTests
     public async Task 失敗轉成中文原因(string mode, string expected)
     {
         var runner = new StubRunner(mode);
-        IQuotaSource[] sources = [new AntigravityQuotaSource(runner, runner, TimeProvider.System), new CodexQuotaSource(runner, runner, TimeProvider.System)];
+        IQuotaSource[] sources = [new AntigravityQuotaSource(runner, runner, TimeProvider.System), new CodexQuotaSource(runner, runner, TimeProvider.System), new CopilotQuotaSource(runner, runner, TimeProvider.System)];
         foreach (var s in sources.Where(s => mode != "exit" || s.Provider == Provider.Antigravity))
         {
             var r = await s.ReadAsync(Ct);
@@ -110,7 +118,7 @@ public class CliTests
         var time = new Microsoft.Extensions.Time.Testing.FakeTimeProvider();
         var asked = time.GetUtcNow();
         var runner = new SleepingRunner(() => time.Advance(TimeSpan.FromHours(2)));
-        foreach (IQuotaSource s in new IQuotaSource[] { new AntigravityQuotaSource(runner, runner, time), new CodexQuotaSource(runner, runner, time) })
+        foreach (IQuotaSource s in new IQuotaSource[] { new AntigravityQuotaSource(runner, runner, time), new CodexQuotaSource(runner, runner, time), new CopilotQuotaSource(runner, runner, time) })
         {
             asked = time.GetUtcNow();
             var r = await s.ReadAsync(Ct);
@@ -140,6 +148,11 @@ public class CliTests
             sleep();
             return Task.FromResult(Fixture("codex-rate-limits.json"));
         }
+        public Task<string> RequestAsync(string path, IReadOnlyList<string> args, string message, TimeSpan timeout, CancellationToken ct)
+        {
+            sleep();
+            return Task.FromResult(Fixture("copilot-quota.json"));
+        }
     }
 
     sealed class StubRunner(string mode) : ICliRunner, ICliLocator
@@ -149,6 +162,7 @@ public class CliTests
             mode == "exit" ? Task.FromResult(new CliResult(1, "")) : Task.FromResult(new CliResult(0, Answer()));
         public Task<string> ExchangeAsync(string path, IReadOnlyList<string> args, IReadOnlyList<string> input, Func<string, bool> isAnswer, TimeSpan timeout, CancellationToken ct) =>
             Task.FromResult(Answer());
+        public Task<string> RequestAsync(string path, IReadOnlyList<string> args, string message, TimeSpan timeout, CancellationToken ct) => Task.FromResult(Answer());
         string Answer() => mode switch
         {
             "timeout" => throw new TimeoutException(),

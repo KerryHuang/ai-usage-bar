@@ -29,6 +29,19 @@ switch (args.FirstOrDefault())
         Thread.Sleep(300);
         File.WriteAllText(args[1], "");
         return 0;
+    case "rpc": // Content-Length 格式：收到完整要求後，先送一則通知再回答，等輸入關閉才結束
+        {
+            using Stream input = Console.OpenStandardInput(), output = Console.OpenStandardOutput();
+            var received = new List<byte>();
+            while (!System.Text.Encoding.UTF8.GetString([.. received]).EndsWith('}')) received.Add((byte)input.ReadByte());
+            var request = System.Text.Encoding.UTF8.GetString([.. received]).Split("\r\n\r\n");
+            if (request[0] != $"Content-Length: {System.Text.Encoding.UTF8.GetByteCount(request[1])}") return 1;
+            foreach (var body in new[] { """{"method":"通知"}""", """{"id":1,"result":"中文答案"}""" })
+                output.Write(System.Text.Encoding.UTF8.GetBytes($"Content-Length: {System.Text.Encoding.UTF8.GetByteCount(body)}\r\n\r\n{body}"));
+            output.Flush();
+            input.ReadByte();
+            return 0;
+        }
     case "quit": // 沒回答就結束
         return 0;
     case "hang": // 帶一個子程序卡住，把兩個 pid 寫到檔案

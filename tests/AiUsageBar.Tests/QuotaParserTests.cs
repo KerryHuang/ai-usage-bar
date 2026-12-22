@@ -58,4 +58,36 @@ public class QuotaParserTests
     [InlineData("not json")]
     public void Codex_格式不符要拋錯(string json) =>
         Assert.Throws<FormatException>(() => CodexQuotaParser.Parse(json, ReadAt));
+
+    [Fact]
+    public void 解析_Copilot_實際回應_略過沒有額度的項目()
+    {
+        var w = CopilotQuotaParser.Parse(Fixture("copilot-quota.json"), ReadAt);
+        Assert.Equal(["對話", "程式補全"], w.Select(x => x.Name));
+        Assert.Equal([29.9, 0], w.Select(x => Math.Round(x.UsedPercent, 6)));
+        Assert.All(w, x => Assert.Equal((null, ReadAt), (x.ResetsAt, x.ReadAt))); // 回應裡的 resetDate 已過期，不可採用
+    }
+
+    [Theory]
+    [InlineData("-12.5", 100)] // 超量使用
+    [InlineData("0", 100)]
+    public void Copilot_用完或超量算百分之百(string remaining, double used) =>
+        Assert.Equal(used, CopilotQuotaParser.Parse(Fixture("copilot-quota.json").Replace("70.1", remaining), ReadAt)[0].UsedPercent);
+
+    [Fact]
+    public void Copilot_略過無限額度_未知項目用原名()
+    {
+        const string json = """{"id":1,"result":{"quotaSnapshots":{"chat":{"hasQuota":true,"isUnlimitedEntitlement":true,"remainingPercentage":100},"new_kind":{"hasQuota":true,"isUnlimitedEntitlement":false,"remainingPercentage":40}}}}""";
+        var w = Assert.Single(CopilotQuotaParser.Parse(json, ReadAt));
+        Assert.Equal(("new_kind", 60d), (w.Name, w.UsedPercent));
+    }
+
+    [Theory]
+    [InlineData("""{"id":1,"error":{"code":-32603,"message":"Not authenticated."}}""")]
+    [InlineData("""{"id":1,"result":{"quotaSnapshots":{}}}""")]
+    [InlineData("""{"id":1,"result":{"quotaSnapshots":{"chat":{"hasQuota":true,"isUnlimitedEntitlement":false}}}}""")]
+    [InlineData("""{"id":1,"result":{"quotaSnapshots":{"chat":{"hasQuota":true,"isUnlimitedEntitlement":false,"remainingPercentage":101}}}}""")]
+    [InlineData("""{"id":1,"result":{"quotaSnapshots":{"chat":{"hasQuota":false,"isUnlimitedEntitlement":false,"remainingPercentage":0}}}}""")]
+    public void Copilot_格式不符或沒有額度要拋錯(string json) =>
+        Assert.Throws<FormatException>(() => CopilotQuotaParser.Parse(json, ReadAt));
 }
