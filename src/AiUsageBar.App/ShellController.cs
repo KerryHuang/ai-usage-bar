@@ -2,6 +2,7 @@ using AiUsageBar.Core;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Threading;
 
 namespace AiUsageBar.App;
 
@@ -42,8 +43,10 @@ public sealed class ShellController
             _closedAt = TimeProvider.System.GetTimestamp();
         };
         Panel.KeyDown += (_, e) => { if (e.Key == Key.Escape) HidePanel(); };
-        Panel.SizeChanged += (_, _) => PlacePanel();
-        Bar.SizeChanged += (_, _) => PlaceBar(); // 首次顯示與改變縮放比例時，尺寸較晚才確定
+        // 首次顯示與改變縮放比例時，尺寸較晚才確定。要等這次版面結束才移動：
+        // macOS 在尺寸變更途中改位置，視窗會變成 0×0
+        Panel.SizeChanged += (_, _) => Dispatcher.UIThread.Post(PlacePanel);
+        Bar.SizeChanged += (_, _) => Dispatcher.UIThread.Post(PlaceBar);
     }
 
     public BarWindow Bar { get; }
@@ -101,5 +104,6 @@ public sealed class ShellController
 
     List<PixelRect> WorkAreas() => [.. Bar.Screens.All.OrderByDescending(s => s.IsPrimary).Select(s => s.WorkingArea)];
 
-    static PixelSize SizeOf(Window w) => PixelSize.FromSize(w.Bounds.Size, w.RenderScaling);
+    // 位置與工作區在 Windows 是像素、在 macOS 是點，DesktopScaling 才是對應的比例
+    static PixelSize SizeOf(Window w) => PixelSize.FromSize(w.Bounds.Size, w.DesktopScaling);
 }

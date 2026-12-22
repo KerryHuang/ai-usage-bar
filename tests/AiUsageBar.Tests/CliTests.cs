@@ -28,6 +28,15 @@ public class CliTests
         Assert.Equal("answer:2", await _runner.ExchangeAsync(Fake, ["serve"], ["1", "2"], l => l.StartsWith("answer"), Limit, Ct));
 
     [Fact]
+    public async Task 拿到答案後讓_CLI_自行收尾()
+    {
+        // 強制結束 codex 時，它啟動的 git 會對整個程序群組送 SIGHUP，在 macOS 會連小條一起結束
+        using var dir = new TempDir();
+        Assert.Equal("answer", await _runner.ExchangeAsync(Fake, ["tidy", dir["done"]], ["1"], _ => true, Limit, Ct));
+        Assert.True(File.Exists(dir["done"]));
+    }
+
+    [Fact]
     public async Task 沒回答就結束要拋錯() => await Assert.ThrowsAsync<FormatException>(() =>
         _runner.ExchangeAsync(Fake, ["quit"], ["1"], _ => true, Limit, Ct));
 

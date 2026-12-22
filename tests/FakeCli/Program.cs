@@ -22,6 +22,13 @@ switch (args.FirstOrDefault())
         }
         Thread.Sleep(Timeout.Infinite);
         return 0;
+    case "tidy": // 回答後等輸入關閉，收尾完才結束
+        Console.ReadLine();
+        Console.WriteLine("answer");
+        Console.ReadLine();
+        Thread.Sleep(300);
+        File.WriteAllText(args[1], "");
+        return 0;
     case "quit": // 沒回答就結束
         return 0;
     case "hang": // 帶一個子程序卡住，把兩個 pid 寫到檔案

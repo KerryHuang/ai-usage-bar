@@ -17,6 +17,7 @@ public interface ICliRunner
 public sealed class CliRunner : ICliRunner
 {
     static readonly UTF8Encoding Utf8 = new(false);
+    static readonly TimeSpan Grace = TimeSpan.FromSeconds(2);
 
     public Task<CliResult> RunAsync(string path, IReadOnlyList<string> args, TimeSpan timeout, CancellationToken ct) =>
         WithProcess(path, args, timeout, ct, async (p, token) =>
@@ -37,9 +38,27 @@ public sealed class CliRunner : ICliRunner
             }
             catch (IOException) { } // 對方已結束：讓下面的讀取回報沒有答案
             while (await p.StandardOutput.ReadLineAsync(token) is { } line)
-                if (isAnswer(line)) return line;
+                if (isAnswer(line))
+                {
+                    await LetFinishAsync(p, token);
+                    return line;
+                }
             throw new FormatException("CLI 沒有回答就結束");
         });
+
+    // 關閉輸入讓 CLI 自行收尾；直接強制結束 codex，它啟動的 git 會對整個程序群組（含本程式）送 SIGHUP
+    static async Task LetFinishAsync(Process p, CancellationToken ct)
+    {
+        using var grace = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        grace.CancelAfter(Grace);
+        try
+        {
+            p.StandardInput.Close();
+            await p.StandardOutput.ReadToEndAsync(grace.Token); // 不讀完，對方可能卡在寫入
+            await p.WaitForExitAsync(grace.Token);
+        }
+        catch (Exception e) when (e is OperationCanceledException or IOException) { } // 已有答案，沒收尾完就強制結束
+    }
 
     static async Task<T> WithProcess<T>(string path, IReadOnlyList<string> args, TimeSpan timeout, CancellationToken ct, Func<Process, CancellationToken, Task<T>> body)
     {
