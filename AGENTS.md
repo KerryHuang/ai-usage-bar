@@ -1,0 +1,8 @@
+# AGENTS.md
+
+- 使用方式、資料來源與建置見 `README.md`；設計與取捨見 `docs/superpowers/specs/`。
+- `src/AiUsageBar.Core` 不依賴 UI；`src/AiUsageBar.App` 只負責畫面。
+- 測試：`dotnet test`。設 `AIUSAGEBAR_REAL=1` 會另外查真實 CLI、掃描本機記錄，並開關一次開機啟動設定。
+- 絕對不做：讀登入憑證、送出會消耗額度的 prompt、把查不到顯示成 0%、記錄 CLI 原始輸出。
+- Claude 的額度不能取各 session 的最高值：同一重置週期內百分比會下降，要採最近一次 API 回應。
+- 專案占比的計算規則與 plugharbor 的 `usage-report` 相同，改動時用 `tests/AiUsageBar.Tests/Fixtures/README.md` 的方式核對。

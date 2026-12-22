@@ -17,5 +17,7 @@ static class Program
 
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>()
         .UsePlatformDetect()
+        // 畫面很小且幾乎不動，不值得為它載入顯示卡驅動
+        .With(new Win32PlatformOptions { RenderingMode = [Win32RenderingMode.Software] })
         .With(new MacOSPlatformOptions { ShowInDock = false });
 }

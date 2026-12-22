@@ -107,6 +107,18 @@ public sealed class WindowTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void 面板失去焦點就關閉()
+    {
+        var s = Shell();
+        Click(s, Body);
+        Assert.True(s.Panel.IsActive);
+        s.Bar.Activate();
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(s.Panel.IsVisible);
+        s.Close();
+    }
+
+    [AvaloniaFact]
     public void 更新按鈕只更新不開面板()
     {
         var s = Shell();

@@ -32,6 +32,9 @@ public sealed class StartupRegistration(IStartupStore store, string executable, 
     /// <summary>程式搬過位置時舊設定已無效，視為未啟用。</summary>
     public bool IsEnabled => store.Read() == _content;
 
+    /// <summary>系統裡有這個程式的設定，不論指向哪個位置。</summary>
+    public bool HasEntry => store.Read() is not null;
+
     public void Set(bool enabled)
     {
         if (enabled) store.Write(_content);

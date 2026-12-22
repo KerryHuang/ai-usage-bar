@@ -34,9 +34,18 @@ public partial class App : Application
         var projects = new ProjectUsageService(
             [new AntigravityUsageScanner(paths.AntigravityDatabase), new CodexUsageScanner(paths.CodexLogs), new ClaudeUsageScanner(paths.ClaudeLogs)],
             new(paths.ProjectMap));
+        var scanned = false;
+        IReadOnlyList<ProviderUsage> ScanProjects(DateTimeOffset now)
+        {
+            var usage = projects.Refresh(now);
+            // 首次要讀完 7 天的記錄，會留下大量暫存；之後只讀新增內容，不必再做
+            if (!scanned) GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive);
+            scanned = true;
+            return usage;
+        }
         var monitor = new UsageMonitor(
             [new AntigravityQuotaSource(locator, runner, time), new CodexQuotaSource(locator, runner, time), claude],
-            projects.Refresh, new(paths.QuotaCache), time);
+            ScanProjects, new(paths.QuotaCache), time);
 
         var model = new MainViewModel(TimeZoneInfo.Local);
         void Render() => model.Update(monitor.Current, time.GetUtcNow());
