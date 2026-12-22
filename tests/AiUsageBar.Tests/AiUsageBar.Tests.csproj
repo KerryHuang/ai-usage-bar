@@ -5,8 +5,11 @@
     <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="xunit.v3" Version="4.0.4" />
+    <PackageReference Include="xunit.v3" Version="3.2.2" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.*" />
+    <PackageReference Include="Avalonia.Headless.XUnit" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Skia" Version="12.2.2" />
+    <ProjectReference Include="../../src/AiUsageBar.App/AiUsageBar.App.csproj" />
     <ProjectReference Include="../../src/AiUsageBar.Core/AiUsageBar.Core.csproj" />
     <ProjectReference Include="../FakeCli/FakeCli.csproj" />
     <Using Include="Xunit" />

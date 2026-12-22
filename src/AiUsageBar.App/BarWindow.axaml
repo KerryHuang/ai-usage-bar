@@ -1,0 +1,27 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:AiUsageBar.App"
+        x:Class="AiUsageBar.App.BarWindow" x:DataType="local:MainViewModel" Title="AI 用量"
+        WindowDecorations="None" CanResize="False" SizeToContent="WidthAndHeight" WindowStartupLocation="Manual"
+        Topmost="True" ShowInTaskbar="False" ShowActivated="False"
+        Background="Transparent" TransparencyLevelHint="Transparent" TransparencyBackgroundFallback="#202124">
+  <Border Background="#E6202124" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="8" Padding="10,5,4,5">
+    <StackPanel Orientation="Horizontal">
+      <ItemsControl ItemsSource="{Binding Bar}">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="local:BarCell">
+            <StackPanel Width="86" Opacity="{Binding Opacity}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Path Data="{Binding Icon}" Fill="{Binding IconColor}" Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Percent}" Foreground="{Binding Color}" FontSize="15" FontWeight="SemiBold" />
+              </StackPanel>
+              <TextBlock Text="{Binding Date}" Foreground="#B0B0B0" FontSize="11" />
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Button x:Name="RefreshButton" Content="↻" Width="26" Height="26" Padding="0" FontSize="15" VerticalAlignment="Center"
+              HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Background="Transparent" Foreground="#B0B0B0"
+              Focusable="False" ToolTip.Tip="立即更新" IsEnabled="{Binding !Refreshing}" />
+    </StackPanel>
+  </Border>
+</Window>
