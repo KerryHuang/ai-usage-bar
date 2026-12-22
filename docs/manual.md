@@ -13,11 +13,13 @@
 
 ## 安裝
 
-先照 [README](../README.md#快速開始) 建置，再放到固定位置。
+到 [Releases](https://github.com/KerryHuang/ai-usage-bar/releases/latest) 下載。repo 目前是私有的，要先登入有權限的 GitHub 帳號。
 
-**Windows**：把整個 `artifacts\win-x64` 資料夾搬到想放的地方，執行裡面的 `AiUsageBar.exe`。
+**Windows**：執行 `AiUsageBar-<版本>-win-x64-setup.exe`。只裝給目前的使用者，不需要系統管理員權限。若出現「Windows 已保護您的電腦」，點「其他資訊 → 仍要執行」。
 
-**macOS**：把 `artifacts/AiUsageBar.app` 放進 `~/Applications` 或「應用程式」後開啟。程式沒有 Apple 公證，若第一次開啟被擋下，到「系統設定 → 隱私權與安全性」允許。
+**macOS**（Apple 晶片）：打開 `AiUsageBar-<版本>-macos-arm64.dmg`，把 AiUsageBar 拖進「應用程式」，再從那裡開啟。第一次會被擋下，到「系統設定 → 隱私權與安全性」選擇仍要打開。
+
+會被擋下是因為程式沒有付費的簽章與 Apple 公證。
 
 各家要先裝好並登入：
 
@@ -134,12 +136,17 @@ Windows 在工作列右側的系統匣，macOS 在螢幕上方的選單列。
 
 ## 升級與移除
 
-**升級**：先從系統匣結束程式，重新建置，再用新版覆蓋原本的位置。設定會保留。
+**升級**：設定都會保留。
+
+- Windows：執行新版安裝程式即可，會自動關閉執行中的小條。
+- macOS：先從選單列結束程式，再把新版拖進「應用程式」取代舊的。
 
 **移除**：
 
-1. 取消勾選「開機時啟動」，再結束程式。
-2. 刪除程式與 `.ai-usage-bar` 資料夾。
+1. 結束程式並移除：
+   - Windows：到「設定 → 應用程式」解除安裝，會一併移除開機啟動設定。
+   - macOS：先取消勾選「開機時啟動」並結束程式，再把 AiUsageBar 丟到垃圾桶。
+2. 刪除家目錄的 `.ai-usage-bar` 資料夾。
 3. 若用了上面的 statusline 腳本，它會繼續寫出額度檔；不想要的話，移除腳本裡的 `write_usage_file`。
 
 ## 隱私

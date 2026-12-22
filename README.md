@@ -12,12 +12,14 @@ Windows 與 macOS 的桌面懸浮小條，一眼看到各家 AI 的帳號額度�
 
 ## 快速開始
 
-需要 .NET 10 以上的 SDK，並已安裝、登入要顯示的 CLI。
+先安裝並登入要顯示的 CLI，再到 [Releases](https://github.com/KerryHuang/ai-usage-bar/releases/latest) 下載：
 
-| 平台 | 建置 | 產出 |
-|---|---|---|
-| Windows x64 | `scripts\publish-windows.ps1` | `artifacts\win-x64\AiUsageBar.exe`（要連同整個資料夾一起搬） |
-| macOS（Apple 晶片） | `scripts/create-macos-app.sh` | `artifacts/AiUsageBar.app` |
+| 平台 | 檔案 |
+|---|---|
+| Windows x64 | `AiUsageBar-<版本>-win-x64-setup.exe` |
+| macOS（Apple 晶片） | `AiUsageBar-<版本>-macos-arm64.dmg` |
+
+程式沒有付費簽章，第一次開啟會被系統擋下，放行方法見手冊的「[安裝](docs/manual.md#安裝)」。
 
 Claude 的額度要多做一步，見手冊的「[Claude 額度設定](docs/manual.md#claude-額度設定)」。
 
@@ -38,9 +40,26 @@ Claude 的額度要多做一步，見手冊的「[Claude 額度設定](docs/manu
 src/AiUsageBar.Core   額度來源、CLI 執行、專案統計；不依賴 UI
 src/AiUsageBar.App    Avalonia 小條、面板、系統匣
 tests                 測試與假 CLI
+installer             Windows 安裝程式（Inno Setup）
+scripts               建置與打包
 docs                  使用手冊、設計文件與計畫
 ```
 
 執行測試：`dotnet test`。設環境變數 `AIUSAGEBAR_REAL=1` 會另外查真實 CLI、掃描本機記錄，並開關一次開機啟動設定。
+
+### 建置
+
+需要 .NET 10 以上的 SDK。產出都在 `artifacts/`。
+
+| 平台 | 只要程式 | 安裝檔 |
+|---|---|---|
+| Windows | `scripts\publish-windows.ps1` | `scripts\package-windows.ps1`（另需 Inno Setup 6） |
+| macOS | `scripts/create-macos-app.sh` | `scripts/package-macos.sh` |
+
+### CI 與發布
+
+推送到 main 或開 PR 時，GitHub Actions 會在兩個平台測試並產出安裝檔，可在該次執行的頁面下載；只改文件不會觸發。
+
+發布新版：改 `Directory.Build.props` 的 `<Version>` 並合併到 main，再推送同版號的標籤（例如 `git tag v0.2.0` 後 `git push origin v0.2.0`），安裝檔會自動出現在 Releases。
 
 設計與取捨見 [總設計](docs/superpowers/specs/2026-12-22-ai-usage-bar-design.md)與 [Copilot 設計](docs/superpowers/specs/2026-12-22-copilot-quota-design.md)。
