@@ -12,6 +12,7 @@ static class Program
         using var instance = SingleInstance.TryAcquire(lockPath);
         if (instance is null) return SingleInstance.NotifyExisting(lockPath) ? 0 : 1;
         App.Instance = instance;
+        if (OperatingSystem.IsMacOS()) MacDisplay.WaitUntilActive();
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

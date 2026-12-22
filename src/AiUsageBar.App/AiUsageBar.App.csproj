@@ -4,6 +4,7 @@
     <AssemblyName>AiUsageBar</AssemblyName>
     <ApplicationIcon>Assets/app.ico</ApplicationIcon>
     <!-- 常駐小程式：寧可回收得勤一點，也不要占著記憶體 -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
