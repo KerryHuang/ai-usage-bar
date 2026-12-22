@@ -21,40 +21,33 @@ public sealed class ClaudeQuotaTests : IDisposable
     async Task<QuotaWindow> One() => Assert.Single((await Read()).Windows);
 
     [Fact]
-    public async Task 取重置最晚的視窗()
+    public async Task 採用最近一次回應_即使百分比較低()
     {
-        Session("a", T, Win(90, T + 1000));
-        Session("b", T, Win(5, T + 20000));
-        Assert.Equal(5, (await One()).UsedPercent);
-    }
-
-    [Fact]
-    public async Task 同一視窗取最高百分比與最新讀取時間()
-    {
-        Session("a", T + 50, Win(30, T + 1000));
-        Session("b", T, Win(35, T + 1060));
+        // 實際發生過：早上閒置的 session 留著 92%，額度調整後變 8%，重置時間相同
+        Session("idle", T, sevenDay: Win(92, T + 1000));
+        Session("active", T + 50, sevenDay: Win(8, T + 1000));
         var w = await One();
-        Assert.Equal(35, w.UsedPercent);
-        Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(T + 50), w.ReadAt);
+        Assert.Equal((8d, DateTimeOffset.FromUnixTimeSeconds(T + 50)), (w.UsedPercent, w.ReadAt));
     }
 
     [Fact]
-    public async Task 重置差超過六十秒視為不同視窗()
+    public async Task 只有基準的_session_不算讀數()
     {
-        Session("a", T, Win(90, T + 1000));
-        Session("b", T, Win(5, T + 1061));
-        Assert.Equal(5, (await One()).UsedPercent);
+        Session("baseline", 0);
+        Assert.Equal("尚未收到 Claude Code 的額度", (await Read()).Error);
+        Session("a", T, Win(7, T + 1000));
+        Assert.Equal(7, (await One()).UsedPercent);
     }
 
     [Fact]
-    public async Task 五小時與七天各自合併()
+    public async Task 五小時與七天取自同一份回應()
     {
-        Session("a", T, Win(7, T + 1000), Win(40, T + 9000));
-        Session("b", T, Win(9, T + 1000), Win(38, T + 9000));
-        var r = await Read();
-        Assert.Null(r.Error);
-        Assert.Equal([("5 小時", 9d, TimeSpan.FromHours(5)), ("7 天", 40d, TimeSpan.FromDays(7))],
-            r.Windows.Select(w => (w.Name, w.UsedPercent, w.Length!.Value)));
+        Session("old", T, Win(60, T + 500), Win(40, T + 9000));
+        Session("new", T + 1, sevenDay: Win(41, T + 9000)); // 方案已沒有 5 小時額度
+        Assert.Equal("7 天", (await One()).Name);
+        Session("newest", T + 2, Win(1, T + 800), Win(42, T + 9000));
+        Assert.Equal([("5 小時", 1d, TimeSpan.FromHours(5)), ("7 天", 42d, TimeSpan.FromDays(7))],
+            (await Read()).Windows.Select(w => (w.Name, w.UsedPercent, w.Length!.Value)));
     }
 
     [Theory]

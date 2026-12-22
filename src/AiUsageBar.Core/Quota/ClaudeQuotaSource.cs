@@ -2,10 +2,9 @@ using System.Text.Json;
 
 namespace AiUsageBar.Core.Quota;
 
-/// <summary>讀 Claude Code statusline 寫出的額度檔（每個 session 一檔）並合併成帳號額度。</summary>
+/// <summary>讀 Claude Code statusline 寫出的額度檔（每個 session 一檔），採用最近一次 API 回應的那份。</summary>
 public sealed class ClaudeQuotaSource : INotifyingQuotaSource, IDisposable
 {
-    const long SameWindowSeconds = 60;
     static readonly TimeSpan KeepFiles = TimeSpan.FromDays(8);
     static readonly TimeSpan Debounce = TimeSpan.FromMilliseconds(500);
 
@@ -37,10 +36,10 @@ public sealed class ClaudeQuotaSource : INotifyingQuotaSource, IDisposable
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return Task.FromResult(new QuotaResult([], "查詢失敗")); }
     }
 
+    // 不能挑百分比最高的：同一個重置週期內額度可能調整而下降，閒置 session 卻還留著舊的高值
     QuotaResult Read()
     {
-        var fiveHour = new List<Reading>();
-        var sevenDay = new List<Reading>();
+        (long ReadAt, QuotaWindow[] Windows) latest = (0, []);
         var broken = false;
         foreach (var file in new DirectoryInfo(_directory).EnumerateFiles("*.json"))
         {
@@ -52,34 +51,24 @@ public sealed class ClaudeQuotaSource : INotifyingQuotaSource, IDisposable
             try
             {
                 using var doc = JsonDocument.Parse(File.ReadAllText(file.FullName));
-                var root = doc.RootElement;
-                // 兩個視窗都讀成功才採用，避免壞檔只被用一半
-                Reading? five = ReadWindow(root, "five_hour"), seven = ReadWindow(root, "seven_day");
-                if (five is not null) fiveHour.Add(five);
-                if (seven is not null) sevenDay.Add(seven);
+                var readAt = doc.RootElement.GetProperty("read_at").GetInt64(); // 0 是還沒有新回應的基準
+                if (readAt <= latest.ReadAt) continue;
+                latest = (readAt, [.. ReadWindow(doc.RootElement, "five_hour", "5 小時", TimeSpan.FromHours(5), readAt),
+                    .. ReadWindow(doc.RootElement, "seven_day", "7 天", TimeSpan.FromDays(7), readAt)]);
             }
             catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or FormatException or ArgumentException or IOException or UnauthorizedAccessException)
             {
                 broken = true;
             }
         }
-        QuotaWindow[] windows = [.. Merge("5 小時", TimeSpan.FromHours(5), fiveHour), .. Merge("7 天", TimeSpan.FromDays(7), sevenDay)];
-        return new(windows, windows.Length > 0 ? null : broken ? "回應格式不符" : "尚未收到 Claude Code 的額度");
+        return new(latest.Windows, latest.Windows.Length > 0 ? null : broken ? "回應格式不符" : "尚未收到 Claude Code 的額度");
     }
 
-    static Reading? ReadWindow(JsonElement root, string name) =>
-        root.GetProperty(name) is { ValueKind: not JsonValueKind.Null } w
-            ? new(QuotaJson.Percent(w.GetProperty("used_percentage").GetDouble()), (long)w.GetProperty("resets_at").GetDouble(), root.GetProperty("read_at").GetInt64())
-            : null;
-
-    // 額度在同一視窗內只增不減，所以取最高值就能排除閒置 session 的舊讀數
-    static IEnumerable<QuotaWindow> Merge(string name, TimeSpan length, List<Reading> readings)
+    static IEnumerable<QuotaWindow> ReadWindow(JsonElement root, string key, string name, TimeSpan length, long readAt)
     {
-        if (readings.Count == 0) yield break;
-        var reset = readings.Max(r => r.ResetsAt);
-        var same = readings.Where(r => reset - r.ResetsAt <= SameWindowSeconds).ToList();
-        yield return new(name, same.Max(r => r.Percent), DateTimeOffset.FromUnixTimeSeconds(reset), length,
-            DateTimeOffset.FromUnixTimeSeconds(same.Max(r => r.ReadAt)));
+        if (root.GetProperty(key) is { ValueKind: not JsonValueKind.Null } w)
+            yield return new(name, QuotaJson.Percent(w.GetProperty("used_percentage").GetDouble()),
+                DateTimeOffset.FromUnixTimeSeconds((long)w.GetProperty("resets_at").GetDouble()), length, DateTimeOffset.FromUnixTimeSeconds(readAt));
     }
 
     void OnFile(object sender, FileSystemEventArgs e) => _debounce.Change(Debounce, Timeout.InfiniteTimeSpan);
@@ -89,6 +78,4 @@ public sealed class ClaudeQuotaSource : INotifyingQuotaSource, IDisposable
         _watcher.Dispose();
         _debounce.Dispose();
     }
-
-    sealed record Reading(double Percent, long ResetsAt, long ReadAt);
 }

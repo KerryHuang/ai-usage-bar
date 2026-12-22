@@ -78,9 +78,9 @@
 
 - 在 `statusline.sh` 加一段：輸入含 `rate_limits` 時，寫到 `~/.ai-usage-bar/claude/<session_id>.json`，每個 session 一個檔。不含時不寫，保留舊檔。
 - 只寫額度欄位、`cost.total_api_duration_ms` 與讀取時間，不寫對話、路徑或帳號資料。先寫暫存檔再改名。寫入失敗不得影響 statusline 原本的輸出。
-- 閒置的 session 重繪時可能帶著舊額度，所以 `total_api_duration_ms` 與該 session 上次存的值相同時不寫檔，讀取時間才代表最後一次 API 回應。
-- `Core` 合併各檔，5 小時與 7 天分開處理：先取重置時間最晚的視窗，相差 60 秒內視為同一視窗；同一視窗取百分比最高的，讀取時間取該視窗各檔中最新的。超過 8 天的檔由 `Core` 刪除，只限這個目錄。
-- 實作計畫的第一項是實測：開兩個 session，一個閒置、一個使用，確認上述欄位與合併規則成立；不成立就先回來改設計。
+- 閒置的 session 重繪時會帶著舊額度，所以第一次看到某個 session 只記基準（讀取時間為 0），`total_api_duration_ms` 改變才寫入額度，讀取時間因此代表最後一次 API 回應。
+- `Core` 採用讀取時間最新的那個檔，5 小時與 7 天取自同一份。超過 8 天的檔由 `Core` 刪除，只限這個目錄。
+- 2026-12-22 實測修正：原本採「同一視窗取最高百分比」，但同一重置週期內百分比會下降（當天由 92% 降到 8%，重置時間不變），閒置 session 的舊值會被選中，因此改為採用最近一次回應。
 - `claude -p` 等非互動用量不會觸發 statusline（未驗證），但額度以帳號計，下次任一互動 session 收到回應時會補上。
 - 正本在 `personal/plugins/plugharbor/setup/config/statusline.sh`，改正本並補該 repo 的 statusline 測試，再套用到兩台機器的 `~/.claude/statusline.sh`。屬於另一個 repo 的改動，分開提交。
 - 沒開 Claude Code 時不會更新，這是接受的限制，以「N 分鐘前更新」標明。不改用未公開的網路端點。
