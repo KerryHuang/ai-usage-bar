@@ -10,6 +10,8 @@ Windows 與 macOS 的桌面懸浮小條，一眼看到各家 AI 的帳號額度�
 
 操作、畫面說明與疑難排解見[使用手冊](docs/manual.md)。
 
+**製作過程**：[查 AI 額度要跑好幾個平台？我做了一條小條，隨時一眼看完](https://kerry-notes.kh-lab.workers.dev/posts/ai-usage-bar/)
+
 ## 快速開始
 
 先安裝並登入要顯示的 CLI，再到 [Releases](https://github.com/KerryHuang/ai-usage-bar/releases/latest) 下載：
