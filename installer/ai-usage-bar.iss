@@ -35,14 +35,16 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 Filename: "{app}\AiUsageBar.exe"; Description: "立即執行 AI 用量小條"; Flags: nowait postinstall skipifsilent
-; 自動更新是靜默安裝，裝完要把小條開回來
-Filename: "{app}\AiUsageBar.exe"; Flags: nowait; Check: ShouldRelaunch
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM AiUsageBar.exe"; Flags: runhidden; RunOnceId: "StopApp"
 
 [Code]
-function ShouldRelaunch: Boolean;
+// 自動更新會先關掉小條，成功或失敗還原後都要開回來；[Run] 只在成功時執行，所以放這裡
+procedure DeinitializeSetup;
+var
+  Code: Integer;
 begin
-  Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
+  if ExpandConstant('{param:RELAUNCH|0}') = '1' then
+    Exec(ExpandConstant('{localappdata}\Programs\AiUsageBar\AiUsageBar.exe'), '', '', SW_SHOWNORMAL, ewNoWait, Code);
 end;

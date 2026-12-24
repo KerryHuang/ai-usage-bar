@@ -55,7 +55,7 @@ public sealed class UpdateTests : IDisposable
         Assert.Null(Parse("[]"));
     }
 
-    Updater Create() => new(new(_http), _dir["update"], new(0, 1, 1), Suffix, _time);
+    Updater Create(string current = "0.1.1") => new(new(_http), _dir["update"], Version.Parse(current), Suffix, _time);
     string[] Files() => Directory.Exists(_dir["update"]) ? [.. Directory.GetFiles(_dir["update"]).Select(f => Path.GetFileName(f)!)] : [];
 
     [Fact]
@@ -118,8 +118,10 @@ public sealed class UpdateTests : IDisposable
         Assert.True(updater.MarkAttempt());
         Assert.False(Create().TakeHidden());
         Assert.True(updater.MarkAttempt(hidden: true));
-        Assert.True(Create().TakeHidden());
-        Assert.False(Create().TakeHidden());
+        Assert.False(Create().TakeHidden()); // 還是舊版，代表沒更新成功
+        Assert.True(updater.MarkAttempt(hidden: true));
+        Assert.True(Create("0.2.0").TakeHidden());
+        Assert.False(Create("0.2.0").TakeHidden());
     }
 
     [Fact]
@@ -177,12 +179,12 @@ public sealed class UpdateTests : IDisposable
     }
 
     [Fact]
-    public void 在_macOS_由_dmg_換成新版()
+    public void 以真實安裝檔開始更新()
     {
-        // 由 scripts/test-macos-update.sh 執行：這個測試程序結束後，替換腳本才會動手，結果由腳本檢查
-        var (dmg, app) = (Environment.GetEnvironmentVariable("AIUSAGEBAR_UPDATE_DMG"), Environment.GetEnvironmentVariable("AIUSAGEBAR_UPDATE_APP"));
-        Assert.SkipWhen(dmg is null || app is null, "只由 scripts/test-macos-update.sh 執行");
-        Assert.True(UpdateInstaller.ForCurrentInstall(app + "/Contents/MacOS")!.Start(dmg));
+        // 由 scripts/test-macos-update.sh 與 test-windows-installer.ps1 執行，更新結果由它們檢查
+        var (file, app) = (Environment.GetEnvironmentVariable("AIUSAGEBAR_UPDATE_FILE"), Environment.GetEnvironmentVariable("AIUSAGEBAR_UPDATE_APP"));
+        Assert.SkipWhen(file is null || app is null, "只由安裝測試腳本執行");
+        Assert.True(UpdateInstaller.ForCurrentInstall(app)!.Start(file));
     }
 
     sealed class StubHttp : HttpMessageHandler

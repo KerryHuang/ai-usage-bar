@@ -15,9 +15,29 @@ mkdir -p "$app/Contents/MacOS" "$work/update"
 touch "$app/old"
 cp artifacts/*.dmg "$work/update/"
 
-AIUSAGEBAR_UPDATE_DMG=$(ls "$work"/update/*.dmg) AIUSAGEBAR_UPDATE_APP=$app \
-  dotnet run --project tests/AiUsageBar.Tests -- --filter-method '*在_macOS_由_dmg_換成新版'
-for _ in $(seq 40); do running "$app" && break; sleep 1; done
+# 由 launchd 執行，和「開機時啟動」一樣：主程式結束後，launchd 會收掉同群組的程序
+label=local.ai-usage-bar.update-test
+cat > "$work/job.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>Label</key><string>$label</string>
+  <key>ProgramArguments</key><array>
+    <string>$PWD/tests/AiUsageBar.Tests/bin/Debug/net10.0/AiUsageBar.Tests</string>
+    <string>--filter-method</string><string>*以真實安裝檔開始更新</string>
+  </array>
+  <key>EnvironmentVariables</key><dict>
+    <key>DOTNET_ROOT</key><string>${DOTNET_ROOT:-}</string>
+    <key>AIUSAGEBAR_UPDATE_FILE</key><string>$(ls "$work"/update/*.dmg)</string>
+    <key>AIUSAGEBAR_UPDATE_APP</key><string>$app/Contents/MacOS</string>
+  </dict>
+  <key>StandardOutPath</key><string>$work/job.log</string>
+  <key>StandardErrorPath</key><string>$work/job.log</string>
+  <key>RunAtLoad</key><true/>
+</dict></plist>
+PLIST
+launchctl bootstrap "gui/$(id -u)" "$work/job.plist"
+trap 'cat "$work/job.log"; launchctl bootout "gui/$(id -u)/$label" 2> /dev/null || true' EXIT
+for _ in $(seq 60); do running "$app" && break; sleep 1; done
 running "$app" || fail '更新後自動重開'
 pass '更新後自動重開'
 [ ! -e "$app/old" ] || fail '已換成新版'
@@ -26,7 +46,7 @@ pass '已換成新版且簽章有效'
 sleep 2
 [ ! -e "$app.old" ] || fail '舊版已清除'
 [ ! -e "$work/.AiUsageBar.app.new" ] || fail '暫存的新版已清除'
-[ -z "$(ls "$work/update/mount" 2> /dev/null)" ] || fail 'dmg 已卸載'
+! mount | grep -q "$work" || fail 'dmg 已卸載'
 pass '沒有留下暫存檔'
 pkill -f "$app/Contents/MacOS/AiUsageBar"
 sleep 2

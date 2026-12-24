@@ -12,6 +12,7 @@ if kill -0 "$pid" 2> /dev/null; then rm -rf "$new"; exit 1; fi # 舊程式沒結
 result=1
 if [ -d "$new" ]; then
   rm -rf "$old"
+  [ -e "$old" ] && old="$old.$$" # 刪不掉時換名字，否則 mv 會搬進那個目錄裡
   if mv "$target" "$old"; then
     if mv "$new" "$target"; then
       result=0

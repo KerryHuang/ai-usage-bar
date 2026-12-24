@@ -10,7 +10,12 @@ public sealed class UpdateLoop(Func<CancellationToken, Task<string?>> download, 
     readonly CancellationTokenSource _stop = new();
     Task _loop = Task.CompletedTask;
 
-    public void Start() => _loop = RunAsync(time.GetUtcNow() + First);
+    // 安裝要跑外部工具，不能佔住 UI 執行緒
+    public void Start()
+    {
+        var first = time.GetUtcNow() + First;
+        _loop = Task.Run(() => RunAsync(first));
+    }
 
     // 以時鐘判斷是否到期，電腦睡眠喚醒後才會很快補查
     async Task RunAsync(DateTimeOffset next)

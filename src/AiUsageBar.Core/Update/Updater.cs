@@ -18,14 +18,14 @@ public sealed class Updater(HttpClient http, string directory, Version current, 
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
         limit.CancelAfter(Limit);
+        Clean(); // 啟動時安裝程式可能還沒結束，刪不掉上次的安裝檔
         try
         {
             using var feed = await SendAsync(ReleaseFeed.Latest, limit.Token);
             if (ReleaseFeed.Parse(await feed.Content.ReadAsStringAsync(limit.Token), current, suffix) is not { } asset) return null;
             // 裝完還是舊版代表裝不上；不擋的話會每次檢查都重開小條
-            if (_attempt.Load() is { } last && last.Version == asset.Version.ToString() && time.GetUtcNow() - last.At < RetryAfter) return null;
+            if (_attempt.Load() is { } last && last.Version == asset.Version.ToString() && (time.GetUtcNow() - last.At).Duration() < RetryAfter) return null;
 
-            Clean();
             Directory.CreateDirectory(directory);
             var path = Path.Combine(directory, asset.Name);
             var part = path + ".part";
@@ -60,19 +60,24 @@ public sealed class Updater(HttpClient http, string directory, Version current, 
         var attempt = new Attempt(version.ToString(), time.GetUtcNow());
         _attempt.Save(attempt);
         if (_attempt.Load() != attempt) return false;
-        try { if (hidden) File.WriteAllText(HiddenMark, ""); }
+        try
+        {
+            if (hidden) File.WriteAllText(HiddenMark, attempt.Version);
+            else File.Delete(HiddenMark);
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         return true;
     }
 
-    /// <summary>這次是更新後重開，而且更新前小條是隱藏的。只回報一次。</summary>
+    /// <summary>這次是更新成功後重開，而且更新前小條是隱藏的。只回報一次。</summary>
     public bool TakeHidden()
     {
         try
         {
             if (!File.Exists(HiddenMark)) return false;
+            var version = File.ReadAllText(HiddenMark);
             File.Delete(HiddenMark);
-            return true;
+            return version == current.ToString(3); // 沒更新成功時照常顯示
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
     }

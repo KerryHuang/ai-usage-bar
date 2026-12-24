@@ -35,7 +35,7 @@ public sealed record UpdateInstaller(string Suffix, Func<string, bool> Start)
     static bool StartMac(string dmg, string app) => Try(() =>
     {
         var work = Path.GetDirectoryName(dmg)!;
-        var mount = Path.Combine(work, "mount");
+        var mount = Path.Combine(work, $"mount-{Guid.NewGuid():N}"); // 上次沒卸載成功也不會撞到
         var copy = Path.Combine(Path.GetDirectoryName(app)!, ".AiUsageBar.app.new");
         if (Directory.Exists(copy)) Directory.Delete(copy, true);
         if (!Run("/usr/bin/hdiutil", "attach", dmg, "-nobrowse", "-readonly", "-mountpoint", mount)) return false;
