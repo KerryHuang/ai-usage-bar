@@ -126,7 +126,7 @@ Windows 的 `codex` 可能是 `.cmd`，要能執行且不開視窗。找不到�
 
 ## 發布
 
-Windows x64 與 macOS arm64。Windows 版在 Windows 建置；macOS `.app` 在 Mac 上用腳本建置並做本機（ad-hoc）簽章，Mac 需安裝 .NET 10 SDK。第一版不建遠端 repo、不做自動更新、不做 Apple 公證；未公證的 app 在 Mac 首次開啟需手動允許。
+Windows x64 與 macOS arm64。Windows 版在 Windows 建置；macOS `.app` 在 Mac 上用腳本建置並做本機（ad-hoc）簽章，Mac 需安裝 .NET 10 SDK。第一版不建遠端 repo、不做 Apple 公證；自動更新見 [自動更新設計](2026-12-24-auto-update-design.md)；未公證的 app 在 Mac 首次開啟需手動允許。
 
 ## 驗收
 

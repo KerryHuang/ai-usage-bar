@@ -21,6 +21,41 @@ Assert (-not $first.HasExited) '安裝後的程式能執行'
 
 Invoke-Quiet $setup
 Assert $first.WaitForExit(5000) '覆蓋安裝時關閉舊的程式'
+Start-Sleep 3
+Assert (-not (Get-Process AiUsageBar -ErrorAction SilentlyContinue)) '一般靜默安裝不會自行開啟程式'
+
+# 自動更新：由執行中的程式啟動安裝，裝完要自己開回來
+$old = Start-Process "$app\AiUsageBar.exe" -PassThru
+Start-Sleep 5
+$env:AIUSAGEBAR_UPDATE_FILE = $setup; $env:AIUSAGEBAR_UPDATE_APP = $app
+dotnet run --project (Join-Path $PSScriptRoot '..\tests\AiUsageBar.Tests') -- --filter-method '*以真實安裝檔開始更新'
+Assert ($LASTEXITCODE -eq 0) '以程式本身的方式開始更新'
+Assert $old.WaitForExit(60000) '更新時關閉舊的程式'
+function Wait-Relaunch($previous, $what) {
+    for ($i = 0; $i -lt 60; $i++) {
+        $now = @(Get-Process AiUsageBar -ErrorAction SilentlyContinue)
+        if ($now.Count -eq 1 -and $now[0].Id -ne $previous.Id) { break }
+        Start-Sleep 1
+    }
+    Assert ($now.Count -eq 1 -and $now[0].Id -ne $previous.Id) $what
+    $now[0]
+}
+$new = Wait-Relaunch $old '更新後自動重開' | Select-Object -Last 1
+
+# 裝到一半失敗：用同名資料夾擋住一個執行時用不到的檔案
+$blocked = "$app\createdump.exe"
+Assert (Test-Path $blocked -PathType Leaf) '有可以用來擋住安裝的檔案'
+Remove-Item $blocked
+New-Item -ItemType Directory "$blocked\x" | Out-Null
+$p = Start-Process $setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /RELAUNCH=1' -PassThru
+Assert $p.WaitForExit(120000) '失敗的更新會自己結束'
+Assert ($p.ExitCode -ne 0) '更新確實失敗'
+Assert $new.WaitForExit(5000) '檔案被占用時仍會關閉舊的程式'
+$new = Wait-Relaunch $new '更新失敗後仍開回小條' | Select-Object -Last 1
+Remove-Item $blocked -Recurse
+Stop-Process -Id $new.Id
+Start-Sleep 1
+Invoke-Quiet $setup
 
 $second = Start-Process "$app\AiUsageBar.exe" -PassThru
 Set-ItemProperty $run AiUsageBar "`"$app\AiUsageBar.exe`""

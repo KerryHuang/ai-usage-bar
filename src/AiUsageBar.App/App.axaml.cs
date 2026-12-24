@@ -2,6 +2,7 @@ using AiUsageBar.Core;
 using AiUsageBar.Core.Cli;
 using AiUsageBar.Core.Projects;
 using AiUsageBar.Core.Quota;
+using AiUsageBar.Core.Update;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -56,15 +57,33 @@ public partial class App : Application
         if (Instance is not null) Instance.Activated += () => Dispatcher.UIThread.Post(shell.ShowBar);
 
         SetTray(shell, StartupRegistration.CreateDefault(paths.Home), Refresh, desktop);
+        var (update, hidden) = StartUpdates(shell, paths, time, desktop);
         desktop.Exit += (_, _) =>
         {
+            if (update is not null) Task.Run(async () => await update.DisposeAsync()).Wait(TimeSpan.FromSeconds(1));
             // 給子程序一點時間收掉；查詢都可取消，不會久等
             Task.Run(async () => await monitor.DisposeAsync()).Wait(TimeSpan.FromSeconds(3));
             claude.Dispose();
         };
-        shell.ShowBar();
+        if (!hidden) shell.ShowBar();
         monitor.Start();
     }
+
+    static (UpdateLoop? Loop, bool Hidden) StartUpdates(ShellController shell, AppPaths paths, TimeProvider time, IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        if (UpdateInstaller.ForCurrentInstall(AppContext.BaseDirectory) is not { } installer) return (null, false);
+        var updater = new Updater(new HttpClient(), paths.Update, AppVersion, installer.Suffix, time);
+        updater.Clean();
+        var loop = new UpdateLoop(updater.DownloadAsync, () => Dispatcher.UIThread.Invoke(() => shell.IsBusy), file =>
+        {
+            // Windows 由安裝程式關閉小條；macOS 的替換腳本在等這個程式結束
+            if (updater.MarkAttempt(Dispatcher.UIThread.Invoke(() => !shell.Bar.IsVisible)) && installer.Start(file) && OperatingSystem.IsMacOS()) Dispatcher.UIThread.Post(() => desktop.Shutdown());
+        }, time);
+        loop.Start();
+        return (loop, updater.TakeHidden());
+    }
+
+    static Version AppVersion => typeof(App).Assembly.GetName().Version!;
 
     void SetTray(ShellController shell, StartupRegistration startup, Action refresh, IClassicDesktopStyleApplicationLifetime desktop)
     {
@@ -97,6 +116,7 @@ public partial class App : Application
             {
                 Items =
                 {
+                    new NativeMenuItem($"AI 用量 {AppVersion.ToString(3)}") { IsEnabled = false }, new NativeMenuItemSeparator(),
                     Item("顯示／隱藏小條", Toggle), Item("立即更新", refresh), startupItem,
                     new NativeMenuItemSeparator(), Item("結束", () => desktop.Shutdown()),
                 },
