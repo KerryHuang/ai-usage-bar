@@ -20,6 +20,10 @@ public class CliTests
     }
 
     [Fact]
+    public async Task 查額度時不讓_agy_自動更新() =>
+        Assert.Equal("true", (await _runner.RunAsync(Fake, ["env", "AGY_CLI_DISABLE_AUTO_UPDATE"], Limit, Ct)).StdOut.Trim());
+
+    [Fact]
     public async Task 大量錯誤輸出不會卡住() =>
         Assert.Equal("answer", (await _runner.RunAsync(Fake, ["noisy"], Limit, Ct)).StdOut.Trim());
 

@@ -8,6 +8,9 @@ switch (args.FirstOrDefault())
     case "echo":
         Console.WriteLine(string.Join("|", args.Skip(1)));
         return 0;
+    case "env":
+        Console.WriteLine(Environment.GetEnvironmentVariable(args[1]));
+        return 0;
     case "fail":
         return 3;
     case "noisy": // stderr 塞滿管線後才回答

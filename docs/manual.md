@@ -95,6 +95,7 @@ Windows 在工作列右側的系統匣，macOS 在螢幕上方的選單列。
 
 - Antigravity、Codex、Copilot：啟動時、每 5 分鐘、按 ↻ 時。
 - Claude：Claude Code 每次收到回應後，幾秒內反映。
+- 查額度不會觸發 `agy` 自動更新；它會在你自己執行 `agy` 時更新，也可以執行 `agy update`。
 - 電腦喚醒後會自動補查，最多約 1 分鐘。
 
 ## 設定檔
@@ -127,6 +128,8 @@ Windows 在工作列右側的系統匣，macOS 在螢幕上方的選單列。
 | 查詢失敗 | 在終端機執行該 CLI，確認已登入 |
 | 回應格式不符 | Copilot 多半是登入失效，重新登入；其他家可能是 CLI 改版 |
 | 尚未收到 Claude Code 的額度 | 照「[Claude 額度設定](#claude-額度設定)」檢查，並讓 Claude Code 回應一次 |
+
+**跳出「agy.exe - Application Error」**：`agy.exe` 損壞。同資料夾還有 `agy.exe.<數字>.old` 就用它換回，沒有就重新安裝 Antigravity CLI；並把本程式升級到最新版，舊版查額度時可能中斷 `agy` 的自動更新。
 
 **Copilot 沒出現**：成功查到過一次才會出現。確認 `copilot` 能執行且已登入，再按 ↻。
 

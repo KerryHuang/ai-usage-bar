@@ -146,6 +146,8 @@ public sealed class CliRunner : ICliRunner
             StandardInputEncoding = Utf8, StandardOutputEncoding = Utf8, StandardErrorEncoding = Utf8,
             WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
         };
+        // agy 會在背景留下更新程序，結束程序樹時會把它砍在半路，可能留下損壞的 agy.exe；其他 CLI 不認得這個變數
+        info.Environment["AGY_CLI_DISABLE_AUTO_UPDATE"] = "true";
         if (Path.GetExtension(path).ToLowerInvariant() is ".cmd" or ".bat")
         {
             // cmd /s 會去掉最外層引號；參數都是程式內固定的字串，不含使用者輸入
