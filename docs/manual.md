@@ -36,9 +36,18 @@
 
 Claude Code 只把額度交給 statusline，所以要由 statusline 腳本把它存成檔案給小條讀。
 
-1. 取得 [plugharbor](https://github.com/KerryHuang/plugharbor) 的 `setup/config/statusline.sh`（要有 `write_usage_file` 這個函式）。
-2. 放到 `~/.claude/statusline.sh`，並確認 Claude Code 的 `statusLine` 設定指向它。
-3. 開啟或繼續一個 Claude Code 對話，收到回應後數字就會出現。安裝前就開著的 session，要等下一次收到回應。
+1. Windows 要先裝 [Git for Windows](https://git-scm.com/download/win)，腳本靠它附的 Git Bash 執行。
+2. 下載 [statusline.sh](https://raw.githubusercontent.com/KerryHuang/plugharbor/main/setup/config/statusline.sh)，存成家目錄下的 `.claude/statusline.sh`（Windows 是 `C:\Users\<你的帳號>\.claude\statusline.sh`，注意副檔名不要變成 `.sh.txt`）。
+3. 在同資料夾的 `settings.json` 加上這段，其他設定保留。Windows、macOS 都照抄，不用改路徑：
+
+   ```json
+   {
+     "statusLine": { "type": "command", "command": "bash ~/.claude/statusline.sh" }
+   }
+   ```
+
+   要自己寫完整路徑的話，Windows 也用 `/`，不要用 `\`；路徑有空格要加引號。否則會出現 `No such file or directory`，或狀態列沒有任何顯示。
+4. 開啟或繼續一個 Claude Code 對話，收到回應後數字就會出現。安裝前就開著的 session，要等下一次收到回應。
 
 只有互動式的 Claude Code 會更新這個檔案。沒開 Claude Code 時數字不會更新，超過 15 分鐘會變灰。
 
@@ -127,7 +136,7 @@ Windows 在工作列右側的系統匣，macOS 在螢幕上方的選單列。
 | 查詢逾時 | 30 秒內沒有回應；檢查網路，再按 ↻ |
 | 查詢失敗 | 在終端機執行該 CLI，確認已登入 |
 | 回應格式不符 | Copilot 多半是登入失效，重新登入；其他家可能是 CLI 改版 |
-| 尚未收到 Claude Code 的額度 | 照「[Claude 額度設定](#claude-額度設定)」檢查，並讓 Claude Code 回應一次 |
+| 尚未收到 Claude Code 的額度 | 先看 Claude Code 下方有沒有狀態列：沒有，照「[Claude 額度設定](#claude-額度設定)」檢查，或用 `claude --debug` 看錯誤；有，就讓 Claude Code 回應一次 |
 
 **跳出「agy.exe - Application Error」**：`agy.exe` 損壞。同資料夾還有 `agy.exe.<數字>.old` 就用它換回，沒有就重新安裝 Antigravity CLI；並把本程式升級到最新版，舊版查額度時可能中斷 `agy` 的自動更新。
 
