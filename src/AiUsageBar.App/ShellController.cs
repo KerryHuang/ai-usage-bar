@@ -52,6 +52,9 @@ public sealed class ShellController
     public BarWindow Bar { get; }
     public PanelWindow Panel { get; }
 
+    /// <summary>使用者正在看面板或拖曳小條。</summary>
+    public bool IsBusy => Panel.IsVisible || Bar.IsDragging;
+
     public void ShowBar()
     {
         Bar.Show();

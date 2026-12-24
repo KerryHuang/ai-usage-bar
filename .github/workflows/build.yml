@@ -49,6 +49,8 @@ jobs:
           open -g "$RUNNER_TEMP/AiUsageBar.app"
           sleep 10
           pgrep -fl AiUsageBar.app/Contents/MacOS/AiUsageBar
+          pkill -f AiUsageBar.app/Contents/MacOS/AiUsageBar
+      - run: bash scripts/test-macos-update.sh
       - uses: actions/upload-artifact@v7
         with: { name: macos, path: artifacts/*.dmg, if-no-files-found: error }
 

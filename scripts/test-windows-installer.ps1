@@ -21,6 +21,21 @@ Assert (-not $first.HasExited) '安裝後的程式能執行'
 
 Invoke-Quiet $setup
 Assert $first.WaitForExit(5000) '覆蓋安裝時關閉舊的程式'
+Start-Sleep 3
+Assert (-not (Get-Process AiUsageBar -ErrorAction SilentlyContinue)) '一般靜默安裝不會自行開啟程式'
+
+# 自動更新：由執行中的程式啟動安裝，裝完要自己開回來
+$old = Start-Process "$app\AiUsageBar.exe" -PassThru
+Start-Sleep 5
+$p = Start-Process $setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /RELAUNCH=1' -PassThru
+Assert $p.WaitForExit(120000) '更新安裝完成'
+Assert ($p.ExitCode -eq 0) '更新安裝結束碼 0'
+Assert $old.WaitForExit(5000) '更新時關閉舊的程式'
+Start-Sleep 8
+$new = @(Get-Process AiUsageBar -ErrorAction SilentlyContinue)
+Assert ($new.Count -eq 1 -and $new[0].Id -ne $old.Id) '更新後自動重開'
+Stop-Process -Id $new[0].Id
+Start-Sleep 1
 
 $second = Start-Process "$app\AiUsageBar.exe" -PassThru
 Set-ItemProperty $run AiUsageBar "`"$app\AiUsageBar.exe`""

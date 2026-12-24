@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Cryptography;
+using AiUsageBar.App;
 using AiUsageBar.Core;
 using AiUsageBar.Core.Update;
 using Microsoft.Extensions.Time.Testing;
@@ -110,12 +111,78 @@ public sealed class UpdateTests : IDisposable
     }
 
     [Fact]
+    public async Task 隱藏時更新完只維持一次隱藏()
+    {
+        var updater = Create();
+        await updater.DownloadAsync(Ct);
+        Assert.True(updater.MarkAttempt());
+        Assert.False(Create().TakeHidden());
+        Assert.True(updater.MarkAttempt(hidden: true));
+        Assert.True(Create().TakeHidden());
+        Assert.False(Create().TakeHidden());
+    }
+
+    [Fact]
     public async Task 記不住嘗試時不能安裝()
     {
         var updater = Create();
         Assert.NotNull(await updater.DownloadAsync(Ct));
         Directory.CreateDirectory(_dir["update/attempt.json"]); // 擋住寫入
         Assert.False(updater.MarkAttempt());
+    }
+
+    [Fact]
+    public void 只有安裝好的程式才更新()
+    {
+        Assert.Null(UpdateInstaller.ForCurrentInstall(AppContext.BaseDirectory));
+        Assert.Equal("/Applications/AiUsageBar.app", UpdateInstaller.AppBundle("/Applications/AiUsageBar.app/Contents/MacOS"));
+        Assert.Null(UpdateInstaller.AppBundle("/src/bin/osx-arm64"));
+
+        var installed = OperatingSystem.IsWindows() ? _dir["app"] : _dir["X.app/Contents/MacOS"];
+        if (OperatingSystem.IsWindows()) _dir.Write("app/unins000.exe", "");
+        else Directory.CreateDirectory(installed);
+        Assert.Equal(OperatingSystem.IsWindows() ? Suffix : "-macos-arm64.dmg", UpdateInstaller.ForCurrentInstall(installed + Path.DirectorySeparatorChar)?.Suffix);
+    }
+
+    [Fact]
+    public async Task 依時間檢查並等使用者用完才安裝()
+    {
+        var (checks, busy, installed, answer) = (0, true, new List<string>(), (Func<string?>)(() => throw new InvalidOperationException("壞掉")));
+        await using var loop = new UpdateLoop(_ => { checks++; return Task.FromResult(answer()); }, () => busy, installed.Add, _time);
+        loop.Start();
+        await Advance(0.5);
+        Assert.Equal(0, checks);
+        await Advance(0.5);
+        Assert.Equal(1, checks); // 這次出錯，不影響下次
+
+        answer = () => "setup";
+        await Advance(6 * 60 - 0.5);
+        Assert.Equal(1, checks);
+        await Advance(0.5);
+        Assert.Equal(2, checks);
+        await Advance(6 * 60 + 5);
+        Assert.Equal(2, checks); // 已下載好，等面板關閉，不重複下載
+        Assert.Empty(installed);
+
+        (busy, answer) = (false, () => null);
+        await Advance(0.5);
+        Assert.Equal(["setup"], installed);
+    }
+
+    // 讓迴圈跑完再走下一步
+    async Task Advance(double minutes)
+    {
+        _time.Advance(TimeSpan.FromMinutes(minutes));
+        await Task.Delay(100, Ct);
+    }
+
+    [Fact]
+    public void 在_macOS_由_dmg_換成新版()
+    {
+        // 由 scripts/test-macos-update.sh 執行：這個測試程序結束後，替換腳本才會動手，結果由腳本檢查
+        var (dmg, app) = (Environment.GetEnvironmentVariable("AIUSAGEBAR_UPDATE_DMG"), Environment.GetEnvironmentVariable("AIUSAGEBAR_UPDATE_APP"));
+        Assert.SkipWhen(dmg is null || app is null, "只由 scripts/test-macos-update.sh 執行");
+        Assert.True(UpdateInstaller.ForCurrentInstall(app + "/Contents/MacOS")!.Start(dmg));
     }
 
     sealed class StubHttp : HttpMessageHandler

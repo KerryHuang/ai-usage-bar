@@ -53,14 +53,31 @@ public sealed class Updater(HttpClient http, string directory, Version current, 
         }
     }
 
-    /// <summary>安裝前記下這次嘗試；記不住就不能安裝，否則裝不上時會一再重開。</summary>
-    public bool MarkAttempt()
+    /// <summary>安裝前記下這次嘗試；記不住就不能安裝，否則裝不上時會一再重開。hidden：重開後不要顯示小條。</summary>
+    public bool MarkAttempt(bool hidden = false)
     {
         if (_downloaded is not { } version) return false;
         var attempt = new Attempt(version.ToString(), time.GetUtcNow());
         _attempt.Save(attempt);
-        return _attempt.Load() == attempt;
+        if (_attempt.Load() != attempt) return false;
+        try { if (hidden) File.WriteAllText(HiddenMark, ""); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return true;
     }
+
+    /// <summary>這次是更新後重開，而且更新前小條是隱藏的。只回報一次。</summary>
+    public bool TakeHidden()
+    {
+        try
+        {
+            if (!File.Exists(HiddenMark)) return false;
+            File.Delete(HiddenMark);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    string HiddenMark => Path.Combine(directory, "hidden");
 
     /// <summary>刪除下載檔，保留嘗試記錄。</summary>
     public void Clean()
