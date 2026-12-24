@@ -136,7 +136,7 @@ Windows 在工作列右側的系統匣，macOS 在螢幕上方的選單列。
 | 查詢逾時 | 30 秒內沒有回應；檢查網路，再按 ↻ |
 | 查詢失敗 | 在終端機執行該 CLI，確認已登入 |
 | 回應格式不符 | Copilot 多半是登入失效，重新登入；其他家可能是 CLI 改版 |
-| 尚未收到 Claude Code 的額度 | 先看 Claude Code 下方有沒有狀態列：沒有，照「[Claude 額度設定](#claude-額度設定)」檢查，或用 `claude --debug` 看錯誤；有，就讓 Claude Code 回應一次 |
+| 尚未收到 Claude Code 的額度 | 先看 Claude Code 下方有沒有狀態列：沒有，照「[Claude 額度設定](#claude-額度設定)」檢查，或用 `claude --debug` 看錯誤；有，先讓 Claude Code 回應一次，還是沒有就代表 `statusline.sh` 是舊版（裡面找不到 `write_usage_file`），重新下載覆蓋 |
 
 **跳出「agy.exe - Application Error」**：`agy.exe` 損壞。同資料夾還有 `agy.exe.<數字>.old` 就用它換回，沒有就重新安裝 Antigravity CLI；並把本程式升級到最新版，舊版查額度時可能中斷 `agy` 的自動更新。
 
