@@ -50,6 +50,7 @@ New-Item -ItemType Directory "$blocked\x" | Out-Null
 $p = Start-Process $setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /RELAUNCH=1' -PassThru
 Assert $p.WaitForExit(120000) '失敗的更新會自己結束'
 Assert ($p.ExitCode -ne 0) '更新確實失敗'
+Assert $new.WaitForExit(5000) '檔案被占用時仍會關閉舊的程式'
 $new = Wait-Relaunch $new '更新失敗後仍開回小條' | Select-Object -Last 1
 Remove-Item $blocked -Recurse
 Stop-Process -Id $new.Id

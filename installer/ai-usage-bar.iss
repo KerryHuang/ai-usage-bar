@@ -40,6 +40,15 @@ Filename: "{app}\AiUsageBar.exe"; Description: "立即執行 AI 用量小條"; F
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM AiUsageBar.exe"; Flags: runhidden; RunOnceId: "StopApp"
 
 [Code]
+// 有其他程序占用檔案時，CloseApplications 會整個放棄、不關小條，接著覆蓋就會失敗，所以自己先關
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Code: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM AiUsageBar.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Result := '';
+end;
+
 // 自動更新會先關掉小條，成功或失敗還原後都要開回來；[Run] 只在成功時執行，所以放這裡
 procedure DeinitializeSetup;
 var
