@@ -10,6 +10,7 @@ public sealed record AppPaths(string Home)
     public string QuotaCache => Path.Combine(Data, "quota.json");
     public string ProjectMap => Path.Combine(Data, "projects.json");
     public string ClaudeQuota => Path.Combine(Data, "claude");
+    public string Update => Path.Combine(Data, "update");
 
     public string ClaudeLogs => Path.Combine(Home, ".claude", "projects");
     public string CodexLogs => Path.Combine(Home, ".codex", "sessions");
